@@ -13,13 +13,6 @@ export default defineConfig({
   server: {
     host: '127.0.0.1',
     port: 8080,
-    proxy: {
-      '/api': {
-        target: 'https://itunes.apple.com',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ''),
-      },
-    },
   },
   build: {
     manualChunks: {
