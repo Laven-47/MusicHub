@@ -23,7 +23,10 @@ export const useUserStore = defineStore('user', () => {
   function addSearchHistory(keyword) {
     const value = keyword.trim()
     if (!value) return
-    searchHistory.value = [value, ...searchHistory.value.filter((item) => item !== value)].slice(0, HISTORY_LIMIT)
+    searchHistory.value = [value, ...searchHistory.value.filter((item) => item !== value)].slice(
+      0,
+      HISTORY_LIMIT,
+    )
     persist()
   }
 
@@ -47,6 +50,6 @@ export const useUserStore = defineStore('user', () => {
   return {
     searchHistory,
     addSearchHistory,
-    clearSearchHistory
+    clearSearchHistory,
   }
 })

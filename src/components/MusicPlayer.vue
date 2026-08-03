@@ -50,8 +50,8 @@ import { formatSeconds } from '../utils/format'
 defineProps({
   compact: {
     type: Boolean,
-    default: false
-  }
+    default: false,
+  },
 })
 
 const musicStore = useMusicStore()
@@ -72,7 +72,7 @@ watch(
     duration.value = 0
     await nextTick()
     if (audioRef.value) audioRef.value.load()
-  }
+  },
 )
 
 async function toggle() {

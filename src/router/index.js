@@ -5,8 +5,12 @@ const routes = [
   { path: '/search', name: 'search', component: () => import('../views/Search/index.vue') },
   { path: '/song/:id', name: 'song-detail', component: () => import('../views/Detail/index.vue') },
   { path: '/favorite', name: 'favorite', component: () => import('../views/Favorite/index.vue') },
-  { path: '/recommend', name: 'recommend', component: () => import('../views/Recommend/index.vue') },
-  { path: '/player', name: 'player', component: () => import('../views/Player/index.vue') }
+  {
+    path: '/recommend',
+    name: 'recommend',
+    component: () => import('../views/Recommend/index.vue'),
+  },
+  { path: '/player', name: 'player', component: () => import('../views/Player/index.vue') },
 ]
 
 export default createRouter({
@@ -14,5 +18,5 @@ export default createRouter({
   routes,
   scrollBehavior() {
     return { top: 0 }
-  }
+  },
 })

@@ -69,6 +69,6 @@ export const useMusicStore = defineStore('music', () => {
     setCurrentSong,
     isFavorite,
     toggleFavorite,
-    removeFavorite
+    removeFavorite,
   }
 })

@@ -2,7 +2,8 @@
   <div>
     <h1 class="page-title">为你推荐</h1>
     <p class="page-subtitle">
-      根据收藏歌曲与搜索记录生成推荐关键词，再通过开放 API 拉取歌曲。示例逻辑：收藏周杰伦时推荐林俊杰、方大同、王力宏。
+      根据收藏歌曲与搜索记录生成推荐关键词，再通过开放 API
+      拉取歌曲。示例逻辑：收藏周杰伦时推荐林俊杰、方大同、王力宏。
     </p>
 
     <section class="recommend-panel">
@@ -47,8 +48,8 @@ const loading = ref(false)
 const terms = computed(() =>
   getRecommendationTerms({
     favorites: musicStore.favorites,
-    searchHistory: userStore.searchHistory
-  })
+    searchHistory: userStore.searchHistory,
+  }),
 )
 
 onMounted(loadRecommendations)

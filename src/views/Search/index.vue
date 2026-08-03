@@ -1,7 +1,9 @@
 <template>
   <div>
     <h1 class="page-title">音乐搜索</h1>
-    <p class="page-subtitle">搜索歌曲、歌手、专辑，结果会按歌曲分页展示，并写入本地搜索记录用于推荐。</p>
+    <p class="page-subtitle">
+      搜索歌曲、歌手、专辑，结果会按歌曲分页展示，并写入本地搜索记录用于推荐。
+    </p>
 
     <div class="search-panel">
       <SearchBar v-model="keyword" :loading="loading" @search="handleSearch" />
@@ -51,17 +53,29 @@
 
       <el-tab-pane label="歌手" name="artists">
         <div class="artist-grid">
-          <el-card v-for="artist in artists" :key="artist.artistId" class="simple-card" shadow="hover">
+          <el-card
+            v-for="artist in artists"
+            :key="artist.artistId"
+            class="simple-card"
+            shadow="hover"
+          >
             <strong>{{ artist.artistName }}</strong>
             <span>{{ artist.primaryGenreName || 'Music Artist' }}</span>
-            <el-button size="small" type="primary" plain @click="handleSearch(artist.artistName)">查看歌曲</el-button>
+            <el-button size="small" type="primary" plain @click="handleSearch(artist.artistName)"
+              >查看歌曲</el-button
+            >
           </el-card>
         </div>
       </el-tab-pane>
 
       <el-tab-pane label="专辑" name="albums">
         <div class="grid">
-          <el-card v-for="album in albums" :key="album.collectionId" class="album-card" shadow="hover">
+          <el-card
+            v-for="album in albums"
+            :key="album.collectionId"
+            class="album-card"
+            shadow="hover"
+          >
             <img :src="album.artworkUrl300 || album.artworkUrl100" :alt="album.collectionName" />
             <strong>{{ album.collectionName }}</strong>
             <span>{{ album.artistName }}</span>
@@ -102,7 +116,7 @@ watch(
   () => route.query.q,
   (value) => {
     if (value && value !== keyword.value) handleSearch(String(value))
-  }
+  },
 )
 
 onMounted(() => {
@@ -123,7 +137,7 @@ async function handleSearch(value) {
     const [songResults, artistResults, albumResults] = await Promise.all([
       searchSongs(term, 60),
       searchArtists(term, 20),
-      searchAlbums(term, 24)
+      searchAlbums(term, 24),
     ])
     songs.value = songResults
     artists.value = artistResults

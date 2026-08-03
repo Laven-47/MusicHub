@@ -4,10 +4,13 @@
       <div>
         <h1 class="page-title">发现、收藏、试听你喜欢的音乐</h1>
         <p class="page-subtitle">
-          MusicHub 使用开放音乐 API 获取歌曲、歌手和专辑数据，支持搜索分页、歌曲详情、收藏夹、本地推荐和试听播放。
+          MusicHub 使用开放音乐 API
+          获取歌曲、歌手和专辑数据，支持搜索分页、歌曲详情、收藏夹、本地推荐和试听播放。
         </p>
         <div class="hero-actions">
-          <el-button type="primary" size="large" @click="$router.push('/search')">开始搜索</el-button>
+          <el-button type="primary" size="large" @click="$router.push('/search')"
+            >开始搜索</el-button
+          >
           <el-button size="large" @click="$router.push('/recommend')">查看推荐</el-button>
         </div>
       </div>
@@ -51,7 +54,12 @@
         </div>
       </div>
       <div class="artist-grid">
-        <el-card v-for="artist in artists" :key="artist.artistId" class="artist-card" shadow="hover">
+        <el-card
+          v-for="artist in artists"
+          :key="artist.artistId"
+          class="artist-card"
+          shadow="hover"
+        >
           <div class="artist-card__avatar">{{ artist.artistName.slice(0, 1) }}</div>
           <strong>{{ artist.artistName }}</strong>
           <span>{{ artist.primaryGenreName || 'Music' }}</span>
@@ -68,7 +76,12 @@
         </div>
       </div>
       <div class="grid album-grid">
-        <el-card v-for="album in albums" :key="album.collectionId" class="album-card" shadow="hover">
+        <el-card
+          v-for="album in albums"
+          :key="album.collectionId"
+          class="album-card"
+          shadow="hover"
+        >
           <img :src="album.artworkUrl300 || album.artworkUrl100" :alt="album.collectionName" />
           <strong>{{ album.collectionName }}</strong>
           <span>{{ album.artistName }}</span>

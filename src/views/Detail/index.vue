@@ -3,7 +3,11 @@
     <el-skeleton :loading="loading" animated :rows="8">
       <template #default>
         <section v-if="song" class="detail">
-          <img class="detail__cover" :src="song.artworkUrl600 || song.artworkUrl300" :alt="song.trackName" />
+          <img
+            class="detail__cover"
+            :src="song.artworkUrl600 || song.artworkUrl300"
+            :alt="song.trackName"
+          />
           <div class="detail__content">
             <el-tag effect="plain">{{ song.primaryGenreName || 'Music' }}</el-tag>
             <h1>{{ song.trackName }}</h1>
@@ -26,7 +30,11 @@
 
             <div class="detail__actions">
               <el-button type="primary" size="large" @click="play">播放试听</el-button>
-              <el-button size="large" :type="isFavorite ? 'danger' : 'default'" @click="toggleFavorite">
+              <el-button
+                size="large"
+                :type="isFavorite ? 'danger' : 'default'"
+                @click="toggleFavorite"
+              >
                 {{ isFavorite ? '取消收藏' : '收藏歌曲' }}
               </el-button>
               <el-button

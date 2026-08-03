@@ -13,8 +13,8 @@ export default [
       'coverage/**',
       '.npm-cache/**',
       '.playwright-cli/**',
-      '.idea/**'
-    ]
+      '.idea/**',
+    ],
   },
   js.configs.recommended,
   ...pluginVue.configs['flat/recommended'],
@@ -31,12 +31,12 @@ export default [
         URL: 'readonly',
         fetch: 'readonly',
         Response: 'readonly',
-        ElMessage: 'readonly'
-      }
+        ElMessage: 'readonly',
+      },
     },
     rules: {
-      'vue/multi-word-component-names': 'off'
-    }
+      'vue/multi-word-component-names': 'off',
+    },
   },
-  eslintConfigPrettier
+  eslintConfigPrettier,
 ]

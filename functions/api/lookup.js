@@ -6,7 +6,7 @@ export async function onRequest(context) {
 
   try {
     const response = await fetch(targetUrl.toString(), {
-      headers: { Accept: 'application/json' }
+      headers: { Accept: 'application/json' },
     })
     const data = await response.json()
 
@@ -15,16 +15,16 @@ export async function onRequest(context) {
       headers: {
         'Access-Control-Allow-Origin': '*',
         'Content-Type': 'application/json',
-        'Cache-Control': 'public, max-age=300'
-      }
+        'Cache-Control': 'public, max-age=300',
+      },
     })
   } catch {
     return new Response(JSON.stringify({ error: 'upstream request failed' }), {
       status: 502,
       headers: {
         'Access-Control-Allow-Origin': '*',
-        'Content-Type': 'application/json'
-      }
+        'Content-Type': 'application/json',
+      },
     })
   }
 }

@@ -1,7 +1,9 @@
 <template>
   <div>
     <h1 class="page-title">播放页</h1>
-    <p class="page-subtitle">使用原生 audio 实现试听播放、暂停和进度条控制。iTunes 预览音频通常为 30 秒片段。</p>
+    <p class="page-subtitle">
+      使用原生 audio 实现试听播放、暂停和进度条控制。iTunes 预览音频通常为 30 秒片段。
+    </p>
 
     <section class="player-page">
       <div v-if="musicStore.currentSong" class="now-playing">
@@ -12,7 +14,9 @@
         <div>
           <h2>{{ musicStore.currentSong.trackName }}</h2>
           <p>{{ musicStore.currentSong.artistName }}</p>
-          <el-button text @click="$router.push(`/song/${musicStore.currentSong.trackId}`)">查看歌曲详情</el-button>
+          <el-button text @click="$router.push(`/song/${musicStore.currentSong.trackId}`)"
+            >查看歌曲详情</el-button
+          >
         </div>
       </div>
       <div v-else class="empty-state">

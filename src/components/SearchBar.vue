@@ -22,12 +22,12 @@ import { Search } from '@element-plus/icons-vue'
 const props = defineProps({
   modelValue: {
     type: String,
-    default: ''
+    default: '',
   },
   loading: {
     type: Boolean,
-    default: false
-  }
+    default: false,
+  },
 })
 
 const emit = defineEmits(['update:modelValue', 'search'])
@@ -37,7 +37,7 @@ watch(
   () => props.modelValue,
   (value) => {
     keyword.value = value
-  }
+  },
 )
 
 function submit() {

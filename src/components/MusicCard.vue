@@ -38,8 +38,8 @@ import { formatDuration } from '../utils/format'
 const props = defineProps({
   song: {
     type: Object,
-    required: true
-  }
+    required: true,
+  },
 })
 
 const router = useRouter()

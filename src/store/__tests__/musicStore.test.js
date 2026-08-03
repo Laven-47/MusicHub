@@ -35,7 +35,7 @@ describe('musicStore', () => {
     const store = useMusicStore()
     store.toggleFavorite(makeSong(1))
     expect(JSON.parse(localStorage.getItem(FAVORITE_KEY))).toEqual([
-      { trackId: 1, trackName: 'song-1', artistName: 'artist' }
+      { trackId: 1, trackName: 'song-1', artistName: 'artist' },
     ])
   })
 

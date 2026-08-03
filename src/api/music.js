@@ -3,7 +3,7 @@ import { uniqueByTrackId, upscaleArtwork } from '../utils/format'
 
 const client = axios.create({
   baseURL: '/api',
-  timeout: 12000
+  timeout: 12000,
 })
 
 function normalizeSong(item) {
@@ -23,7 +23,7 @@ function normalizeSong(item) {
     releaseDate: item.releaseDate,
     country: item.country,
     trackViewUrl: item.trackViewUrl,
-    collectionViewUrl: item.collectionViewUrl
+    collectionViewUrl: item.collectionViewUrl,
   }
 }
 
@@ -32,7 +32,7 @@ function normalizeArtist(item) {
     artistId: item.artistId,
     artistName: item.artistName,
     primaryGenreName: item.primaryGenreName,
-    artistLinkUrl: item.artistLinkUrl
+    artistLinkUrl: item.artistLinkUrl,
   }
 }
 
@@ -45,7 +45,7 @@ function normalizeAlbum(item) {
     artworkUrl300: upscaleArtwork(item.artworkUrl100, 300),
     releaseDate: item.releaseDate,
     primaryGenreName: item.primaryGenreName,
-    collectionViewUrl: item.collectionViewUrl
+    collectionViewUrl: item.collectionViewUrl,
   }
 }
 
@@ -56,8 +56,8 @@ export async function searchSongs(term, limit = 48) {
       media: 'music',
       entity: 'song',
       country: 'CN',
-      limit
-    }
+      limit,
+    },
   })
 
   return uniqueByTrackId((data.results || []).map(normalizeSong))
@@ -70,8 +70,8 @@ export async function searchArtists(term, limit = 20) {
       media: 'music',
       entity: 'musicArtist',
       country: 'CN',
-      limit
-    }
+      limit,
+    },
   })
 
   return (data.results || []).map(normalizeArtist)
@@ -84,8 +84,8 @@ export async function searchAlbums(term, limit = 24) {
       media: 'music',
       entity: 'album',
       country: 'CN',
-      limit
-    }
+      limit,
+    },
   })
 
   return (data.results || []).map(normalizeAlbum)
@@ -95,7 +95,7 @@ export async function getHomeData() {
   const [songs, artists, albums] = await Promise.all([
     searchSongs('Taylor Swift', 8),
     searchArtists('pop', 8),
-    searchAlbums('周杰伦', 8)
+    searchAlbums('周杰伦', 8),
   ])
 
   return { songs, artists, albums }
@@ -105,8 +105,8 @@ export async function getSongDetail(trackId) {
   const { data } = await client.get('/lookup', {
     params: {
       id: trackId,
-      country: 'CN'
-    }
+      country: 'CN',
+    },
   })
 
   const song = (data.results || []).find((item) => item.wrapperType === 'track')

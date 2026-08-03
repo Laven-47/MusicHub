@@ -13,7 +13,7 @@ describe('getRecommendationTerms', () => {
     expect(getRecommendationTerms({ favorites, searchHistory })).toEqual([
       'Ed Sheeran',
       'Olivia Rodrigo',
-      'Ariana Grande'
+      'Ariana Grande',
     ])
   })
 

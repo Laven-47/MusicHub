@@ -1,11 +1,15 @@
 <template>
   <div>
     <h1 class="page-title">我的收藏夹</h1>
-    <p class="page-subtitle">收藏数据通过 Pinia 管理，并同步保存到 localStorage，刷新页面后依然保留。</p>
+    <p class="page-subtitle">
+      收藏数据通过 Pinia 管理，并同步保存到 localStorage，刷新页面后依然保留。
+    </p>
 
     <div class="toolbar">
       <span class="text-muted">已收藏 {{ musicStore.favoriteCount }} 首歌曲</span>
-      <el-button :disabled="!musicStore.favoriteCount" @click="$router.push('/recommend')">根据收藏推荐</el-button>
+      <el-button :disabled="!musicStore.favoriteCount" @click="$router.push('/recommend')"
+        >根据收藏推荐</el-button
+      >
     </div>
 
     <div v-if="musicStore.favorites.length" class="grid">
