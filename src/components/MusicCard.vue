@@ -31,7 +31,6 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { Star, StarFilled, VideoPlay } from '@element-plus/icons-vue'
 import { useMusicStore } from '../store/musicStore'
 import { formatDuration } from '../utils/format'

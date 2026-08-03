@@ -18,7 +18,7 @@ export async function onRequest(context) {
         'Cache-Control': 'public, max-age=300'
       }
     })
-  } catch (error) {
+  } catch {
     return new Response(JSON.stringify({ error: 'upstream request failed' }), {
       status: 502,
       headers: {

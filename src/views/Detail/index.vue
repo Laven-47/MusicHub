@@ -22,10 +22,6 @@
                 <dt>发行时间</dt>
                 <dd>{{ song.releaseDate ? song.releaseDate.slice(0, 10) : '未知' }}</dd>
               </div>
-              <div>
-                <dt>歌手 ID</dt>
-                <dd>{{ song.artistId || '-' }}</dd>
-              </div>
             </dl>
 
             <div class="detail__actions">
@@ -33,12 +29,27 @@
               <el-button size="large" :type="isFavorite ? 'danger' : 'default'" @click="toggleFavorite">
                 {{ isFavorite ? '取消收藏' : '收藏歌曲' }}
               </el-button>
-              <el-button v-if="song.trackViewUrl" size="large" tag="a" :href="song.trackViewUrl" target="_blank">
+              <el-button
+                v-if="song.trackViewUrl"
+                size="large"
+                tag="a"
+                :href="song.trackViewUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 iTunes 页面
               </el-button>
             </div>
           </div>
         </section>
+
+        <div v-else-if="loadFailed" class="empty-state">
+          <div>
+            <h3>加载失败</h3>
+            <p>歌曲详情加载失败，请检查网络后重试。</p>
+            <el-button type="primary" @click="loadDetail">重试</el-button>
+          </div>
+        </div>
 
         <div v-else class="empty-state">
           <div>
@@ -54,7 +65,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { getSongDetail } from '../../api/music'
 import { useMusicStore } from '../../store/musicStore'
 import { formatDuration } from '../../utils/format'
@@ -64,6 +74,7 @@ const router = useRouter()
 const musicStore = useMusicStore()
 const song = ref(null)
 const loading = ref(false)
+const loadFailed = ref(false)
 
 const isFavorite = computed(() => song.value && musicStore.isFavorite(song.value.trackId))
 
@@ -72,9 +83,12 @@ watch(() => route.params.id, loadDetail)
 
 async function loadDetail() {
   loading.value = true
+  loadFailed.value = false
   try {
     song.value = await getSongDetail(route.params.id)
   } catch (error) {
+    loadFailed.value = true
+    console.error('歌曲详情加载失败', error)
     ElMessage.error('歌曲详情加载失败')
   } finally {
     loading.value = false

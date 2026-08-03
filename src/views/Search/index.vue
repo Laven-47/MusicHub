@@ -75,7 +75,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import SearchBar from '../../components/SearchBar.vue'
 import MusicCard from '../../components/MusicCard.vue'
 import { searchAlbums, searchArtists, searchSongs } from '../../api/music'
@@ -130,6 +129,7 @@ async function handleSearch(value) {
     artists.value = artistResults
     albums.value = albumResults
   } catch (error) {
+    console.error('搜索失败', error)
     ElMessage.error('搜索失败，请检查网络后重试')
   } finally {
     loading.value = false

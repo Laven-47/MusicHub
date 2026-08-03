@@ -33,7 +33,6 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import MusicCard from '../../components/MusicCard.vue'
 import { getRecommendations } from '../../api/music'
 import { useMusicStore } from '../../store/musicStore'
@@ -57,8 +56,10 @@ onMounted(loadRecommendations)
 async function loadRecommendations() {
   loading.value = true
   try {
-    songs.value = await getRecommendations(terms.value)
+    const results = await getRecommendations(terms.value)
+    songs.value = results.filter((song) => !musicStore.isFavorite(song.trackId))
   } catch (error) {
+    console.error('推荐歌曲加载失败', error)
     ElMessage.error('推荐歌曲加载失败')
   } finally {
     loading.value = false

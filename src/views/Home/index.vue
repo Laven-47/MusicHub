@@ -82,7 +82,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { VideoPlay } from '@element-plus/icons-vue'
 import { getHomeData } from '../../api/music'
 import MusicCard from '../../components/MusicCard.vue'
@@ -107,6 +106,7 @@ async function loadHomeData() {
     artists.value = data.artists
     albums.value = data.albums
   } catch (error) {
+    console.error('首页音乐数据加载失败', error)
     ElMessage.error('首页音乐数据加载失败，请稍后重试')
   } finally {
     loading.value = false

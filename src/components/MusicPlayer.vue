@@ -44,8 +44,8 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { VideoPause, VideoPlay } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
 import { useMusicStore } from '../store/musicStore'
+import { formatSeconds } from '../utils/format'
 
 defineProps({
   compact: {
@@ -87,8 +87,13 @@ async function toggle() {
     return
   }
 
-  await audioRef.value.play()
-  playing.value = true
+  try {
+    await audioRef.value.play()
+    playing.value = true
+  } catch (error) {
+    console.error('播放失败', error)
+    ElMessage.warning('播放失败，请稍后重试')
+  }
 }
 
 function seek(value) {
@@ -102,13 +107,6 @@ function syncProgress(event) {
 
 function syncDuration(event) {
   duration.value = event.target.duration || 30
-}
-
-function formatSeconds(value) {
-  const total = Math.max(0, Math.floor(value || 0))
-  const minutes = Math.floor(total / 60)
-  const seconds = String(total % 60).padStart(2, '0')
-  return `${minutes}:${seconds}`
 }
 </script>
 
