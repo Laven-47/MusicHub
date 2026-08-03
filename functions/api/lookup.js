@@ -8,7 +8,27 @@ export async function onRequest(context) {
     const response = await fetch(targetUrl.toString(), {
       headers: { Accept: 'application/json' },
     })
-    const data = await response.json()
+    const text = await response.text()
+    let data
+    try {
+      data = JSON.parse(text)
+    } catch {
+      return new Response(
+        JSON.stringify({
+          error: 'json_parse_failed',
+          status: response.status,
+          statusText: response.statusText,
+          body: text.slice(0, 300),
+        }),
+        {
+          status: 502,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Content-Type': 'application/json',
+          },
+        }
+      )
+    }
 
     return new Response(JSON.stringify(data), {
       status: response.status,
@@ -18,13 +38,22 @@ export async function onRequest(context) {
         'Cache-Control': 'public, max-age=300',
       },
     })
-  } catch {
-    return new Response(JSON.stringify({ error: 'upstream request failed' }), {
+  } catch (err) {
+    console.error('upstream fetch failed', err)
+    return new Response(
+      JSON.stringify({
+        error: 'fetch_failed',
+        name: err?.name,
+        message: err?.message,
+        cause: err?.cause ? String(err.cause) : undefined,
+      }),
+      {
       status: 502,
       headers: {
         'Access-Control-Allow-Origin': '*',
         'Content-Type': 'application/json',
       },
-    })
+      }
+    )
   }
 }
