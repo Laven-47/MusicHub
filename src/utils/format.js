@@ -6,9 +6,16 @@ export function formatDuration(milliseconds = 0) {
   return `${minutes}:${seconds}`
 }
 
+export function formatSeconds(totalSeconds = 0) {
+  const value = Math.max(0, Math.floor(totalSeconds || 0))
+  const minutes = Math.floor(value / 60)
+  const seconds = String(value % 60).padStart(2, '0')
+  return `${minutes}:${seconds}`
+}
+
 export function upscaleArtwork(url = '', size = 300) {
   if (!url) return ''
-  return url.replace(/100x100bb\.(jpg|png)/, `${size}x${size}bb.$1`)
+  return url.replace(/100x100bb/i, `${size}x${size}bb`)
 }
 
 export function uniqueByTrackId(items = []) {
