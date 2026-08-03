@@ -8,22 +8,22 @@ MusicHub 是一个基于 Vue 3 构建的音乐发现与试听单页应用（SPA�
 
 ## 2. 技术栈
 
-| 类别          | 技术/库                        | 用途                               |
-| ------------- | ------------------------------ | ---------------------------------- |
-| 框架          | Vue 3 (Composition API)        | 声明式 UI 组件与响应式数据流       |
-| 构建工具      | Vite 6                         | 开发服务器、HMR、Rollup 生产打包   |
-| 语言          | JavaScript (ESM)               | 全部源码                           |
-| 路由          | Vue Router 4                   | 基于 history 模式的路由与懒加载     |
-| 状态管理      | Pinia 2（setup 风格 store）    | 全局音乐状态与用户搜索历史管理     |
-| UI 组件库     | Element Plus 2（按需引入）     | 按钮、标签、分页、骨架屏、滑块等   |
-| 图标库        | @element-plus/icons-vue        | Element Plus 配套图标               |
-| HTTP 请求     | Axios 1.7                      | iTunes API 的封装调用               |
-| 样式          | 原生 CSS + CSS 变量            | 全局变量、响应式布局、scoped 样式  |
-| 后端/API      | Apple iTunes Search API        | 数据源（搜索、查询）               |
-| 部署/代理     | Cloudflare Pages + Functions   | 静态托管、SPA fallback、API 代理   |
-| 本地持久化    | Web Storage API (localStorage) | 收藏夹数据、搜索历史记录           |
-| 单元测试      | Vitest + jsdom                 | utils 与 store 的自动化测试        |
-| 代码规范      | ESLint + Prettier              | 静态检查与统一格式化               |
+| 类别       | 技术/库                        | 用途                              |
+| ---------- | ------------------------------ | --------------------------------- |
+| 框架       | Vue 3 (Composition API)        | 声明式 UI 组件与响应式数据流      |
+| 构建工具   | Vite 6                         | 开发服务器、HMR、Rollup 生产打包  |
+| 语言       | JavaScript (ESM)               | 全部源码                          |
+| 路由       | Vue Router 4                   | 基于 history 模式的路由与懒加载   |
+| 状态管理   | Pinia 2（setup 风格 store）    | 全局音乐状态与用户搜索历史管理    |
+| UI 组件库  | Element Plus 2（按需引入）     | 按钮、标签、分页、骨架屏、滑块等  |
+| 图标库     | @element-plus/icons-vue        | Element Plus 配套图标             |
+| HTTP 请求  | Axios 1.7                      | iTunes API 的封装调用             |
+| 样式       | 原生 CSS + CSS 变量            | 全局变量、响应式布局、scoped 样式 |
+| 后端/API   | Apple iTunes Search API        | 数据源（搜索、查询）              |
+| 部署/代理  | Cloudflare Pages + Functions   | 静态托管、SPA fallback、API 代理  |
+| 本地持久化 | Web Storage API (localStorage) | 收藏夹数据、搜索历史记录          |
+| 单元测试   | Vitest + jsdom                 | utils 与 store 的自动化测试       |
+| 代码规范   | ESLint + Prettier              | 静态检查与统一格式化              |
 
 ## 3. 项目结构
 
@@ -111,14 +111,14 @@ eslint.config.js                # ESLint flat config
 
 使用 `createWebHistory()` 实现 history 模式路由，共 6 条路由，**全部采用动态 import() 懒加载**：
 
-| 路径        | 名称         | 页面视图             |
-| ----------- | ------------ | -------------------- |
-| /           | home         | Home/index.vue       |
-| /search     | search       | Search/index.vue     |
-| /song/:id   | song-detail  | Detail/index.vue     |
-| /favorite   | favorite     | Favorite/index.vue   |
-| /recommend  | recommend    | Recommend/index.vue  |
-| /player     | player       | Player/index.vue     |
+| 路径       | 名称        | 页面视图            |
+| ---------- | ----------- | ------------------- |
+| /          | home        | Home/index.vue      |
+| /search    | search      | Search/index.vue    |
+| /song/:id  | song-detail | Detail/index.vue    |
+| /favorite  | favorite    | Favorite/index.vue  |
+| /recommend | recommend   | Recommend/index.vue |
+| /player    | player      | Player/index.vue    |
 
 scrollBehavior 在每次路由切换时滚动到页面顶部。
 
@@ -223,6 +223,7 @@ scrollBehavior 在每次路由切换时滚动到页面顶部。
 | limit   | 返回条数上限               |
 
 调用场景：
+
 - searchSongs(term, 48) — 推荐页获取歌曲；搜索页传 60
 - searchArtists(term, 20) — 首页/搜索页获取歌手
 - searchAlbums(term, 24) — 首页/搜索页获取专辑
@@ -231,12 +232,13 @@ scrollBehavior 在每次路由切换时滚动到页面顶部。
 
 ### GET /api/lookup
 
-| 参数    | 说明     |
-| ------- | -------- |
-| id      | trackId  |
-| country | CN       |
+| 参数    | 说明    |
+| ------- | ------- |
+| id      | trackId |
+| country | CN      |
 
 调用场景：
+
 - getSongDetail(trackId) — 详情页单曲查询
 
 ## 6. 数据流示意
@@ -259,12 +261,12 @@ scrollBehavior 在每次路由切换时滚动到页面顶部。
 
 ## 8. 开发命令
 
-| 命令                | 说明                     |
-| ------------------- | ------------------------ |
-| npm run dev         | 启动开发服务器（127.0.0.1:5173） |
-| npm run build       | 生产构建                 |
-| npm run preview     | 预览生产构建             |
-| npm test            | 运行单元测试（Vitest）   |
-| npm run lint        | ESLint 静态检查          |
-| npm run format      | Prettier 格式化全部文件  |
-| npm run format:check | 检查格式化是否一致       |
+| 命令                 | 说明                             |
+| -------------------- | -------------------------------- |
+| npm run dev          | 启动开发服务器（127.0.0.1:8080） |
+| npm run build        | 生产构建                         |
+| npm run preview      | 预览生产构建                     |
+| npm test             | 运行单元测试（Vitest）           |
+| npm run lint         | ESLint 静态检查                  |
+| npm run format       | Prettier 格式化全部文件          |
+| npm run format:check | 检查格式化是否一致               |

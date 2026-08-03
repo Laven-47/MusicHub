@@ -8,22 +8,22 @@ export default defineConfig({
   plugins: [
     vue(),
     AutoImport({ resolvers: [ElementPlusResolver()], dts: false }),
-    Components({ resolvers: [ElementPlusResolver()], dts: false })
+    Components({ resolvers: [ElementPlusResolver()], dts: false }),
   ],
   server: {
     host: '127.0.0.1',
-    port: 5173,
+    port: 8080,
     proxy: {
       '/api': {
         target: 'https://itunes.apple.com',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '')
-      }
-    }
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
+    },
   },
   build: {
     manualChunks: {
-      'vue-vendor': ['vue', 'vue-router', 'pinia']
-    }
-  }
+      'vue-vendor': ['vue', 'vue-router', 'pinia'],
+    },
+  },
 })
