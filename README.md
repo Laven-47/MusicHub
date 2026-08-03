@@ -81,14 +81,15 @@ ormalizeAlbum 三个归一化函数，将 iTunes 原始响应映射为前端一�
 ### 4.2 状态管理
 
 #### musicStore.js (Pinia)
-- **state**: avorites（收藏歌曲数组）、currentSong（当前播放的歌曲）
-- **getters**: avoriteIds（收藏的 trackId 集合，用于快速查找）、avoriteCount
-- **actions**: setCurrentSong、isFavorite、	oggleFavorite、emoveFavorite
+- **state**: Favorites（收藏歌曲数组）、currentSong（当前播放的歌曲）
+- **getters**: FavoriteIds（收藏的 trackId 集合，用于快速查找）、FavoriteCount
+- **actions**: setCurrentSong、isFavorite、	oggleFavorite、
+emoveFavorite
 - **持久化**: 每次收藏/取消操作都同步写入 localStorage('musichub:favorites')，应用启动时从 localStorage 恢复
 
 #### userStore.js (Pinia)
 - **state**: searchHistory（搜索关键词数组）
-- **actions**: ddSearchHistory — 去重插入，最多保留 8 条；clearSearchHistory
+- **actions**: addSearchHistory — 去重插入，最多保留 8 条；clearSearchHistory
 - **持久化**: 同步写入 localStorage('musichub:search-history')
 
 ### 4.3 路由 (src/router/index.js)
@@ -108,18 +109,19 @@ scrollBehavior 在每次路由切换时滚动到页面顶部。
 
 ### 4.4 工具函数
 
-#### ormat.js
-- ormatDuration(ms) — 将毫秒转为 m:ss 格式
+#### Format.js
+- FormatDuration(ms) — 将毫秒转为 m:ss 格式
 - upscaleArtwork(url, size) — 将 iTunes 默认的 100x100 封面 URL 替换为目标尺寸（300/600）
 - uniqueByTrackId(items) — 基于 trackId 去重
 
-#### ecommendations.js
+#### 
+ecommendations.js
 - getRecommendationTerms({ favorites, searchHistory }) — 基于收藏歌曲和搜索历史，匹配预设的推荐规则（如收藏周杰伦 → 推荐林俊杰、方大同、王力宏），无匹配时回退到历史关键词或默认热门关键词
 
 ### 4.5 组件
 
 #### SearchBar.vue
-- 支持 -model 双向绑定
+- 支持 V-model 双向绑定
 - 采用 el-form + el-input + el-button 组合
 - 支持回车提交和按钮点击提交
 - 暴露 search 事件，父组件监听后执行搜索逻辑
@@ -153,14 +155,16 @@ scrollBehavior 在每次路由切换时滚动到页面顶部。
 - **歌曲面板**: 分页展示（每页 12 首），使用 el-pagination
 - 搜索时三个接口（songs / artists / albums）并行调用
 - URL 查询参数 ?q= 同步路由，支持通过 URL 直接搜索
-- 同步 ddSearchHistory 到 userStore
+- 同步 addSearchHistory 到 userStore
 
 #### **歌曲详情页** (Detail/index.vue)
-- 通过 oute.params.id 调用 getSongDetail(trackId) 获取单曲数据
+- 通过 
+oute.params.id 调用 getSongDetail(trackId) 获取单曲数据
 - 展示 600px 封面图、流派标签、曲名、歌手
 - 信息列表：所属专辑、时长、发行日期、歌手 ID
 - 三个按钮：播放试听、收藏/取消收藏、跳转 iTunes 页面
-- 监听 oute.params.id 变化，切换歌曲时重新加载
+- 监听 
+oute.params.id 变化，切换歌曲时重新加载
 
 #### **收藏夹页** (Favorite/index.vue)
 - 展示 musicStore.favorites 列表，使用 MusicCard 网格
@@ -185,11 +189,11 @@ scrollBehavior 在每次路由切换时滚动到页面顶部。
 ### GET /search
 
 | 参数      | 说明                       |
-| --------- | -------------------------- |
+| --------- |----------------------------|
 | 	erm    | 搜索关键词                 |
-| media   | 固定为 music             |
-| country | 固定为 CN                |
-| entity  | song / musicArtist / lbum |
+| media   | 固定为 music               |
+| country | 固定为 CN                  |
+| entity  | song / musicArtist / album |
 | limit   | 返回条数上限               |
 
 调用场景：

@@ -5,3 +5,9 @@ dist/
 .DS_Store
 *.log
 .idea/
+output/
+scripts/
+.worktrees/
+coverage/
+.eslintcache
+*.local
