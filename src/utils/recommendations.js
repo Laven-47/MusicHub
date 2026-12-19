@@ -25,3 +25,16 @@ export function getRecommendationTerms({ favorites = [], searchHistory = [] } = 
   const cleanHistory = searchHistory.map((item) => item.trim()).filter(Boolean)
   return cleanHistory.length ? cleanHistory.slice(0, 3) : fallbackTerms
 }
+
+export function getFullTerms({ favorites = [], searchHistory = [] } = {}) {
+  const choices = [
+    favorites[0]?.artistName,
+    searchHistory[0],
+    favorites[0]?.primaryGenreName,
+    ...searchHistory.slice(1),
+    'Lo-fi',
+    'Electronic',
+    'Jazz',
+  ]
+  return [...new Set(choices.filter(Boolean))].slice(0, 3)
+}

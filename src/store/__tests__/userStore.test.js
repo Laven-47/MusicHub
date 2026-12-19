@@ -75,3 +75,21 @@ describe('userStore', () => {
     expect(store.searchHistory).toEqual(['林俊杰'])
   })
 })
+
+it('隔离不同模式的搜索历史，新开页面仍从 Apple 开始', async () => {
+  const { useCatalog } = await import('../catalog')
+  const user = useUserStore()
+  const catalog = useCatalog()
+  user.addSearchHistory('晴天')
+  catalog.full = true
+  expect(user.searchHistory).toEqual([])
+  user.addSearchHistory('Skrillex')
+  catalog.full = false
+  expect(user.searchHistory).toEqual(['晴天'])
+  catalog.full = true
+  setActivePinia(createPinia())
+  expect(useCatalog().full).toBe(false)
+  expect(useUserStore().searchHistory).toEqual(['晴天'])
+  useCatalog().full = true
+  expect(useUserStore().searchHistory).toEqual(['Skrillex'])
+})

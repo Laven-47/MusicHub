@@ -13,7 +13,7 @@
       <button class="text-btn" @click="user.clearSearchHistory()"><Trash2 />清空</button>
     </div>
     <template v-if="term">
-      <nav class="tabs" aria-label="搜索类型">
+      <nav v-if="!full" class="tabs" aria-label="搜索类型">
         <RouterLink
           v-for="(tab, id) in tabs"
           :key="id"
@@ -22,6 +22,11 @@
           >{{ tab.title }}</RouterLink
         >
       </nav>
+      <p v-else-if="!error" class="search-sources">
+        整曲搜索 ·
+        {{ result?.providers || '加载中' }}
+      </p>
+      <SourceNotice :failed="result?.failed" @retry="search" />
       <ResultState
         :loading="loading"
         :error="error"
@@ -56,7 +61,7 @@
     <div v-else class="tags">
       <span>试试搜索</span>
       <RouterLink
-        v-for="q in ['周杰伦', '林俊杰', 'Taylor Swift', '孙燕姿', '五月天']"
+        v-for="q in suggestions"
         :key="q"
         :to="{ path: '/search', query: { q } }"
         class="tag"
@@ -74,6 +79,13 @@ import { searchAlbums, searchArtists, searchSongs } from '../../api/music'
 import { useResource } from '../../utils/useResource'
 import ResultState from '../../components/ResultState.vue'
 import ResultsGrid from '../../components/ResultsGrid.vue'
+import { useCatalog } from '../../store/catalog'
+import { fullCatalog } from '../../api/fullMusic'
+import SourceNotice from '../../components/SourceNotice.vue'
+const full = useCatalog().full
+const suggestions = full
+  ? ['Skrillex', 'Lo-fi', 'Jazz', 'Ambient', 'Electronic']
+  : ['周杰伦', '林俊杰', 'Taylor Swift', '孙燕姿', '五月天']
 const user = useUserStore()
 const route = useRoute()
 const router = useRouter()
@@ -85,9 +97,10 @@ const tabs = {
 const size = 12
 const term = computed(() => String(route.query.q || '').trim())
 const type = computed(() =>
-  ['artists', 'albums'].includes(route.query.tab) ? route.query.tab : 'songs',
+  !full && ['artists', 'albums'].includes(route.query.tab) ? route.query.tab : 'songs',
 )
-const { data: items, error, loading, load, reset } = useResource()
+const { data: result, error, loading, load, reset } = useResource(null)
+const items = computed(() => result.value?.tracks || [])
 const pageCount = computed(() => Math.ceil(items.value.length / size))
 const page = computed(() =>
   Math.max(1, Math.min(parseInt(route.query.page, 10) || 1, pageCount.value)),
@@ -98,13 +111,18 @@ function goPage(n) {
 }
 function search() {
   const tab = tabs[type.value]
-  if (term.value) load(() => tab.fetch(term.value, tab.limit))
+  if (term.value)
+    load(async () =>
+      full
+        ? fullCatalog(term.value, tab.limit)
+        : { tracks: await tab.fetch(term.value, tab.limit) },
+    )
   else reset()
 }
 watch(
   term,
   (q) => {
-    if (q) user.addSearchHistory(q)
+    if (q && route.name === 'search') user.addSearchHistory(q)
   },
   { immediate: true },
 )

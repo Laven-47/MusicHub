@@ -13,11 +13,13 @@
     <RouterLink class="byline truncate" :to="{ path: '/search', query: { q: song.artistName } }">{{
       song.artistName
     }}</RouterLink>
+    <SourceLink v-if="isFullSong(song)" :song="song" />
   </article>
 </template>
 <script setup>
 import { computed } from 'vue'
-import { songLink } from '../utils/format'
+import SourceLink from './SourceLink.vue'
+import { songLink, isFullSong } from '../utils/format'
 import CoverArt from './CoverArt.vue'
 import HeartButton from './HeartButton.vue'
 import PlayButton from './PlayButton.vue'

@@ -1,17 +1,17 @@
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { uniqueByTrackId } from '../utils/format'
 import { usePlayback } from './usePlayback'
-import { useStoredList } from './useStoredList'
+import { useCatalogList, useCatalog } from './catalog'
 
 const FAVORITE_LIMIT = 200
 const RECENT_LIMIT = 30
 
 export const useMusicStore = defineStore('music', () => {
-  const favoriteList = useStoredList('musichub:favorites', '收藏', (list) =>
+  const favoriteList = useCatalogList('musichub:favorites', '收藏', (list) =>
     uniqueByTrackId(list).slice(0, FAVORITE_LIMIT),
   )
-  const recentList = useStoredList('musichub:recent', '最近试听', (list) =>
+  const recentList = useCatalogList('musichub:recent', '最近播放', (list) =>
     uniqueByTrackId(list).slice(0, RECENT_LIMIT),
   )
   const storageError = computed(
@@ -45,6 +45,17 @@ export const useMusicStore = defineStore('music', () => {
     recentList.save([])
   }
 
+  const playback = usePlayback(remember)
+  const catalog = useCatalog()
+  watch(
+    () => catalog.full,
+    () => {
+      playback.setCurrentSong(null)
+      playback.setQueue([])
+    },
+    { flush: 'sync' },
+  )
+
   return {
     favorites,
     favoriteIds,
@@ -55,6 +66,6 @@ export const useMusicStore = defineStore('music', () => {
     recentSongs,
     clearRecent,
     storageError,
-    ...usePlayback(remember),
+    ...playback,
   }
 })

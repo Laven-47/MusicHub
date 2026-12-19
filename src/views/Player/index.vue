@@ -1,6 +1,6 @@
 <template>
   <section class="page">
-    <ResultState :empty="!music.currentSong ? '选择一首歌，开始试听。' : ''">
+    <ResultState :empty="!music.currentSong ? '选择一首歌，开始播放。' : ''">
       <template #action><RouterLink to="/" class="pill">发现音乐</RouterLink></template>
       <div class="listening">
         <MusicPlayer />

@@ -7,8 +7,8 @@
       enterkeyhint="search"
       autocomplete="off"
       maxlength="120"
-      placeholder="搜索歌曲、歌手或专辑"
-      aria-label="搜索歌曲、歌手或专辑"
+      :placeholder="label"
+      :aria-label="label"
       @keydown.esc="input.blur()"
     />
     <button v-if="term" class="icon" type="button" aria-label="清空搜索" @click="clear">
@@ -19,9 +19,12 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { Search, X } from '@lucide/vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useCatalog } from '../store/catalog'
+const catalog = useCatalog()
+const label = computed(() => (catalog.full ? '搜索整曲或音乐人' : '搜索歌曲、歌手或专辑'))
 const route = useRoute()
 const router = useRouter()
 const input = ref(null)

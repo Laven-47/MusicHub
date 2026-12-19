@@ -5,13 +5,16 @@
     class="queue-row"
     :class="{ selected: song.trackId === music.currentSong?.trackId }"
   >
-    <button class="track-summary" @click="music.togglePlayback(song)">
+    <div class="track-summary">
       <CoverArt :item="song" />
       <div>
-        <strong class="truncate">{{ song.trackName }}</strong
-        ><span class="truncate byline">{{ song.artistName }}</span>
+        <button class="track-title" @click="music.togglePlayback(song)">
+          <strong class="truncate">{{ song.trackName }}</strong>
+          <span class="truncate byline">{{ song.artistName }}</span>
+        </button>
+        <SourceLink v-if="isFullSong(song)" :song="song" />
       </div>
-    </button>
+    </div>
     <PlayButton :song="song" />
     <button
       v-if="song.trackId !== music.currentSong?.trackId"
@@ -28,5 +31,29 @@ import { X } from '@lucide/vue'
 import { useMusicStore } from '../store/musicStore'
 import CoverArt from './CoverArt.vue'
 import PlayButton from './PlayButton.vue'
+import { isFullSong } from '../utils/format'
+import SourceLink from './SourceLink.vue'
 const music = useMusicStore()
 </script>
+
+<style scoped>
+.track-summary {
+  position: relative;
+}
+.track-title {
+  display: block;
+  text-align: left;
+  max-width: 100%;
+}
+.track-title:active:not(:disabled) {
+  transform: none;
+}
+.track-title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.source-link {
+  position: relative;
+}
+</style>

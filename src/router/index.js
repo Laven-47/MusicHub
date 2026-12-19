@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import { useCatalog } from '../store/catalog'
+
 const routes = [
   { path: '/', name: 'home', component: () => import('../views/Home/index.vue') },
   { path: '/search', name: 'search', component: () => import('../views/Search/index.vue') },
@@ -19,7 +21,7 @@ const routes = [
   { path: '/player', name: 'player', component: () => import('../views/Player/index.vue') },
 ]
 
-export default createRouter({
+const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior(to, from, saved) {
@@ -27,3 +29,10 @@ export default createRouter({
     return { top: 0 }
   },
 })
+
+// A shared track URL is an explicit choice of catalog, also on back/forward navigation.
+router.afterEach((to, from, failure) => {
+  if (!failure && to.name === 'song-detail')
+    useCatalog().full = /^(audius|jamendo):/.test(to.params.id)
+})
+export default router

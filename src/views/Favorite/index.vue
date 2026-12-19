@@ -16,7 +16,7 @@
         songs.length
           ? ''
           : recent
-            ? '最近试听的歌曲会出现在这里。'
+            ? '最近播放的歌曲会出现在这里。'
             : '点击歌曲旁的爱心，收藏喜欢的音乐。'
       "
     >
@@ -24,7 +24,7 @@
       <ResultsGrid :items="songs" />
     </ResultState>
     <dialog ref="confirm" aria-label="清空记录">
-      <p>确定清空最近播放记录吗？</p>
+      <p>确定清空当前音源的播放记录吗？</p>
       <form method="dialog" class="actions">
         <button autofocus class="pill outline">取消</button>
         <button class="pill" @click="music.clearRecent()">清空</button>

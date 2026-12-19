@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useMusicStore } from '../musicStore'
+import { useCatalog } from '../catalog'
 
 function track(id) {
   return { trackId: id, previewUrl: `https://example.org/${id}.m4a`, storefront: 'TW' }
@@ -134,5 +135,75 @@ describe('preview playback', () => {
     store.clearRecent()
     expect(store.recentSongs).toEqual([])
     expect(localStorage.getItem('musichub:recent')).toBeNull()
+  })
+})
+
+describe('full-track playback', () => {
+  const fullTrack = (source) => ({
+    source,
+    trackId: source + ':1',
+    streamUrl: 'https://example.org/' + source + '.mp3',
+  })
+  beforeEach(() => {
+    useCatalog().full = true
+  })
+  const audius = fullTrack('audius')
+  const jamendo = fullTrack('jamendo')
+
+  it('keeps identical numeric IDs from different sources distinct in queue, history and favorites', async () => {
+    const songs = [audius, jamendo]
+    store.setQueue([...songs, audius, { source: 'jamendo', trackId: 'jamendo:99' }])
+    expect(store.queue).toEqual(songs)
+    await store.togglePlayback(audius)
+    expect(audio.src).toBe(audius.streamUrl)
+    await store.playNext()
+    expect(audio.src).toBe(jamendo.streamUrl)
+    expect(store.recentSongs).toEqual([jamendo, audius])
+    songs.forEach((song) => store.toggleFavorite(song))
+    expect(store.favorites).toEqual([jamendo, audius])
+    useCatalog().full = false
+    expect(store.favorites).toEqual([])
+    expect(store.recentSongs).toEqual([])
+    store.toggleFavorite(track(1))
+    await store.togglePlayback(track(1))
+    expect(audio.src).toBe(track(1).previewUrl)
+    useCatalog().full = true
+    expect(store.favorites).toEqual([jamendo, audius])
+    expect(store.recentSongs).toEqual([jamendo, audius])
+    expect(AudioMock).toHaveBeenCalledOnce()
+  })
+
+  it('releases media and discards stale playback events on a source switch', async () => {
+    await store.togglePlayback(jamendo)
+    audio.duration = 224
+    audio.onloadedmetadata()
+    store.seek(180)
+    expect(store.progress).toBe(180)
+    useCatalog().full = false
+    audio.onloadedmetadata()
+    audio.ontimeupdate()
+    audio.error = { code: 2 }
+    audio.onerror()
+    expect(audio.paused).toBe(true)
+    expect(audio.src).toBe('')
+    expect(store.currentSong).toBeNull()
+    expect(store.queue).toEqual([])
+    expect(store.playbackError).toBe('')
+    expect(store.duration).toBe(0)
+    expect(store.progress).toBe(0)
+    expect(store.playing).toBe(false)
+    expect(store.buffering).toBe(false)
+    expect(store.recentSongs).toEqual([])
+    useCatalog().full = true
+    expect(store.recentSongs).toEqual([jamendo])
+  })
+
+  it('loads fresh stream URLs for paused songs and keeps the queue up to date', async () => {
+    await store.togglePlayback(audius)
+    await store.togglePlayback()
+    const fresh = { ...audius, streamUrl: audius.streamUrl + '?updated' }
+    await store.togglePlayback(fresh)
+    expect(audio.src).toBe(fresh.streamUrl)
+    expect(store.queue).toEqual([fresh])
   })
 })

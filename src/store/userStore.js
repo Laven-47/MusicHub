@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { useStoredList } from './useStoredList'
+import { useCatalogList } from './catalog'
 
 const HISTORY_KEY = 'musichub:search-history'
 const HISTORY_LIMIT = 8
@@ -14,7 +14,7 @@ export const useUserStore = defineStore('user', () => {
     items: searchHistory,
     save,
     storageError,
-  } = useStoredList(HISTORY_KEY, '搜索记录', normalizeHistory)
+  } = useCatalogList(HISTORY_KEY, '搜索记录', normalizeHistory)
 
   function addSearchHistory(keyword) {
     const value = keyword.trim()

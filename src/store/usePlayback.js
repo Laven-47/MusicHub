@@ -1,5 +1,5 @@
 import { onScopeDispose, ref } from 'vue'
-import { uniqueByTrackId } from '../utils/format'
+import { audioUrl, uniqueByTrackId } from '../utils/format'
 
 export function usePlayback(remember) {
   const currentSong = ref(null)
@@ -23,14 +23,14 @@ export function usePlayback(remember) {
   function fail(error) {
     pause()
     playbackError.value =
-      error?.name === 'NotAllowedError' ? '请点击播放继续试听' : '试听加载失败，请重试或换一首歌'
+      error?.name === 'NotAllowedError' ? '请点击播放按钮继续' : '音频加载失败，请重试或换一首歌'
   }
 
   function createAudio() {
     const player = new window.Audio()
     player.volume = volume.value
     player.onplaying = () => {
-      if (player.paused) return
+      if (player.paused || !currentSong.value) return
       playing.value = true
       buffering.value = false
       remember(currentSong.value)
@@ -51,13 +51,13 @@ export function usePlayback(remember) {
       progress.value = 0
     }
     player.ontimeupdate = () => {
-      if (!player.ended) progress.value = player.currentTime
+      if (player.src && !player.ended) progress.value = player.currentTime
     }
     player.onloadedmetadata = player.ondurationchange = () => {
-      duration.value = Number.isFinite(player.duration) ? player.duration : 0
+      duration.value = player.src && Number.isFinite(player.duration) ? player.duration : 0
     }
     player.onerror = () => {
-      if (player.error) fail(player.error)
+      if (player.src && player.error) fail(player.error)
     }
     return player
   }
@@ -65,7 +65,7 @@ export function usePlayback(remember) {
   function setCurrentSong(song) {
     if (
       currentSong.value?.trackId !== song?.trackId ||
-      currentSong.value?.previewUrl !== song?.previewUrl
+      audioUrl(currentSong.value) !== audioUrl(song)
     ) {
       pause()
       progress.value = 0
@@ -77,13 +77,16 @@ export function usePlayback(remember) {
       }
     }
     currentSong.value = song
-    if (song?.previewUrl && !queue.value.some((item) => item.trackId === song.trackId)) {
-      queue.value.unshift(song)
+    if (audioUrl(song)) {
+      const index = queue.value.findIndex((item) => item.trackId === song.trackId)
+      if (index < 0) queue.value.unshift(song)
+      else queue.value[index] = song
     }
   }
 
   async function togglePlayback(song = currentSong.value) {
-    if (!song?.previewUrl) return
+    const url = audioUrl(song)
+    if (!url) return
     if (song.trackId === currentSong.value?.trackId && (playing.value || buffering.value)) {
       pause()
       return
@@ -94,7 +97,7 @@ export function usePlayback(remember) {
     buffering.value = true
     try {
       audio ??= createAudio()
-      if (playbackError.value || !audio.src) audio.src = song.previewUrl
+      if (playbackError.value || !audio.src) audio.src = url
       playbackError.value = ''
       // Call play() within the original tap, including on mobile Safari.
       await audio.play()
@@ -116,7 +119,7 @@ export function usePlayback(remember) {
   }
 
   function setQueue(songs) {
-    queue.value = uniqueByTrackId(songs.filter((song) => song?.previewUrl))
+    queue.value = uniqueByTrackId(songs.filter(audioUrl))
   }
 
   function removeFromQueue(trackId) {

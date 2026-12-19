@@ -8,6 +8,7 @@ const retryAt = new Map()
 const timeoutCodes = ['ECONNABORTED', 'ETIMEDOUT']
 
 export function errorMessage(error) {
+  if (error?.message === 'JAMENDO_NOT_CONFIGURED') return '此站点暂未启用 Jamendo，无法加载这首歌。'
   const status = error?.response?.status
   if (status === 429 || error?.message === 'RATE_LIMITED') {
     return '音乐服务请求过于频繁，请稍后再试。'

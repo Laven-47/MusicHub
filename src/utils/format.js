@@ -30,3 +30,25 @@ export function uniqueByTrackId(items = []) {
 export function songLink(song) {
   return { path: '/song/' + song.trackId, query: song.storefront === 'TW' ? { region: 'TW' } : {} }
 }
+
+export function isFullSong(song) {
+  return song?.source === 'audius' || song?.source === 'jamendo'
+}
+
+export function sourceLabel(song) {
+  if (song?.source === 'audius') return 'Audius'
+  if (song?.source === 'jamendo') return 'Jamendo'
+  return 'Apple Music'
+}
+
+export function audioUrl(song) {
+  const url = isFullSong(song) ? song.streamUrl : song?.previewUrl
+  return typeof url === 'string' ? url.trim() : ''
+}
+
+export function playbackDuration(song, duration) {
+  if (Number.isFinite(duration) && duration > 0) return duration
+  if (!isFullSong(song)) return 30
+  const seconds = song.trackTimeMillis / 1000
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0
+}
