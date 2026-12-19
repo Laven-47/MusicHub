@@ -1,55 +1,30 @@
-import { onScopeDispose, ref } from 'vue'
 import { defineStore } from 'pinia'
+import { useStoredList } from './useStoredList'
 
 const HISTORY_KEY = 'musichub:search-history'
 const HISTORY_LIMIT = 8
 
-function readHistory() {
-  try {
-    const data = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
+function normalizeHistory(data) {
+  const terms = data.filter((term) => typeof term === 'string').map((term) => term.trim())
+  return [...new Set(terms.filter(Boolean))].slice(0, HISTORY_LIMIT)
 }
 
 export const useUserStore = defineStore('user', () => {
-  const searchHistory = ref(readHistory())
-
-  function persist() {
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(searchHistory.value))
-  }
+  const {
+    items: searchHistory,
+    save,
+    storageError,
+  } = useStoredList(HISTORY_KEY, '搜索记录', normalizeHistory)
 
   function addSearchHistory(keyword) {
     const value = keyword.trim()
     if (!value) return
-    searchHistory.value = [value, ...searchHistory.value.filter((item) => item !== value)].slice(
-      0,
-      HISTORY_LIMIT,
-    )
-    persist()
+    save(normalizeHistory([value, ...searchHistory.value]))
   }
 
   function clearSearchHistory() {
-    searchHistory.value = []
-    localStorage.removeItem(HISTORY_KEY)
+    save([])
   }
 
-  function onStorage(event) {
-    if (event.key !== HISTORY_KEY) return
-    try {
-      searchHistory.value = JSON.parse(event.newValue || '[]')
-    } catch {
-      searchHistory.value = []
-    }
-  }
-
-  window.addEventListener('storage', onStorage)
-  onScopeDispose(() => window.removeEventListener('storage', onStorage))
-
-  return {
-    searchHistory,
-    addSearchHistory,
-    clearSearchHistory,
-  }
+  return { searchHistory, addSearchHistory, clearSearchHistory, storageError }
 })

@@ -31,3 +31,8 @@ describe('getRecommendationTerms', () => {
     expect(getRecommendationTerms()).toEqual(['Taylor Swift', '周杰伦', '林俊杰'])
   })
 })
+
+it('uses the same recommendation rule for traditional artist names', () => {
+  const favorites = [{ artistName: '周杰倫', trackName: '晴天' }]
+  expect(getRecommendationTerms({ favorites })).toEqual(['林俊杰', '方大同', '王力宏'])
+})

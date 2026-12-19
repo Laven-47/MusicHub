@@ -26,3 +26,7 @@ export function uniqueByTrackId(items = []) {
     return true
   })
 }
+
+export function songLink(song) {
+  return { path: '/song/' + song.trackId, query: song.storefront === 'TW' ? { region: 'TW' } : {} }
+}

@@ -31,7 +31,6 @@ export default [
         URL: 'readonly',
         fetch: 'readonly',
         Response: 'readonly',
-        ElMessage: 'readonly',
       },
     },
     rules: {

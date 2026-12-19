@@ -1,92 +1,71 @@
 <template>
-  <div>
-    <h1 class="page-title">为你推荐</h1>
-    <p class="page-subtitle">
-      根据收藏歌曲与搜索记录生成推荐关键词，再通过开放 API
-      拉取歌曲。示例逻辑：收藏周杰伦时推荐林俊杰、方大同、王力宏。
+  <section class="page">
+    <div class="section-head">
+      <h1>为你推荐</h1>
+      <button class="text-btn" :disabled="loading" @click="refresh">
+        <RefreshCw :class="{ spin: loading }" />换一批
+      </button>
+    </div>
+    <div class="tags">
+      <span>灵感来自</span>
+      <RouterLink v-for="q in terms" :key="q" class="tag" :to="{ path: '/search', query: { q } }">{{
+        q
+      }}</RouterLink>
+    </div>
+    <p v-if="partial" role="status">
+      部分推荐暂时无法加载。<button class="text-btn" @click="refresh">重试</button>
     </p>
-
-    <section class="recommend-panel">
-      <div>
-        <strong>当前推荐关键词</strong>
-        <div class="recommend-tags">
-          <el-tag v-for="term in terms" :key="term" effect="plain">{{ term }}</el-tag>
-        </div>
-      </div>
-      <el-button type="primary" :loading="loading" @click="loadRecommendations">重新推荐</el-button>
-    </section>
-
-    <el-skeleton :loading="loading" animated :count="6">
-      <template #default>
-        <div v-if="songs.length" class="grid section">
-          <MusicCard v-for="song in songs" :key="song.trackId" :song="song" />
-        </div>
-        <div v-else class="empty-state section">
-          <div>
-            <h3>暂时没有推荐结果</h3>
-            <p>先搜索或收藏几首歌曲，MusicHub 会根据你的行为生成更贴近的推荐。</p>
-          </div>
-        </div>
-      </template>
-    </el-skeleton>
-  </div>
+    <ResultState
+      :loading="loading"
+      :error="error"
+      :empty="!visible.length ? '没有新的推荐，试试搜索其他喜欢的音乐。' : ''"
+      @retry="refresh"
+    >
+      <template #action><RouterLink class="pill" to="/search">去搜索</RouterLink></template>
+      <ResultsGrid :items="visible" />
+    </ResultState>
+  </section>
 </template>
-
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import MusicCard from '../../components/MusicCard.vue'
-import { getRecommendations } from '../../api/music'
+import { computed, ref } from 'vue'
+import { RefreshCw } from '@lucide/vue'
+import { getRecommendationTerms } from '../../utils/recommendations'
 import { useMusicStore } from '../../store/musicStore'
 import { useUserStore } from '../../store/userStore'
-import { getRecommendationTerms } from '../../utils/recommendations'
-
-const musicStore = useMusicStore()
-const userStore = useUserStore()
-const songs = ref([])
-const loading = ref(false)
-
-const terms = computed(() =>
-  getRecommendationTerms({
-    favorites: musicStore.favorites,
-    searchHistory: userStore.searchHistory,
-  }),
+import { searchSongs } from '../../api/music'
+import { uniqueByTrackId } from '../../utils/format'
+import { useResource } from '../../utils/useResource'
+import ResultState from '../../components/ResultState.vue'
+import ResultsGrid from '../../components/ResultsGrid.vue'
+const music = useMusicStore()
+const user = useUserStore()
+const terms = ref([])
+const { data: songs, loading, error, load } = useResource()
+const partial = ref(false)
+const offset = ref(0)
+const visible = computed(() =>
+  [...songs.value.slice(offset.value), ...songs.value.slice(0, offset.value)].slice(0, 18),
 )
-
-onMounted(loadRecommendations)
-
-async function loadRecommendations() {
-  loading.value = true
-  try {
-    const results = await getRecommendations(terms.value)
-    songs.value = results.filter((song) => !musicStore.isFavorite(song.trackId))
-  } catch (error) {
-    console.error('推荐歌曲加载失败', error)
-    ElMessage.error('推荐歌曲加载失败')
-  } finally {
-    loading.value = false
-  }
+function refresh() {
+  if (loading.value) return
+  terms.value = getRecommendationTerms({
+    favorites: music.favorites,
+    searchHistory: user.searchHistory,
+  })
+  partial.value = false
+  const next = songs.value.length ? offset.value + 18 : 0
+  load(async () => {
+    const batches = await Promise.allSettled(terms.value.map((q) => searchSongs(q, 18)))
+    const results = batches
+      .filter((batch) => batch.status === 'fulfilled')
+      .map((batch) => batch.value)
+    if (!results.length) throw batches[0].reason
+    partial.value = results.length < batches.length
+    const interleaved = Array.from({ length: 18 }, (_, i) => results.map((list) => list[i])).flat()
+    const available = uniqueByTrackId(interleaved).filter((song) => !music.isFavorite(song.trackId))
+    offset.value = available.length ? next % available.length : 0
+    return available
+  })
 }
+refresh()
 </script>
-
-<style scoped>
-.recommend-panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  flex-wrap: wrap;
-  margin-top: 26px;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: 0 14px 42px rgba(40, 55, 85, 0.08);
-}
-
-.recommend-tags {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-</style>

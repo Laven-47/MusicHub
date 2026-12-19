@@ -1,9 +1,9 @@
 const rules = [
-  { match: ['周杰伦', 'jay chou'], terms: ['林俊杰', '方大同', '王力宏'] },
-  { match: ['林俊杰', 'jj lin'], terms: ['周杰伦', '孙燕姿', '五月天'] },
+  { match: ['周杰伦', '周杰倫', 'jay chou'], terms: ['林俊杰', '方大同', '王力宏'] },
+  { match: ['林俊杰', '林俊傑', 'jj lin'], terms: ['周杰伦', '孙燕姿', '五月天'] },
   { match: ['taylor swift'], terms: ['Ed Sheeran', 'Olivia Rodrigo', 'Ariana Grande'] },
   { match: ['五月天', 'mayday'], terms: ['告五人', '苏打绿', '八三夭'] },
-  { match: ['陈奕迅', 'eason chan'], terms: ['张学友', '李荣浩', '薛之谦'] },
+  { match: ['陈奕迅', '陳奕迅', 'eason chan'], terms: ['张学友', '李荣浩', '薛之谦'] },
 ]
 
 const fallbackTerms = ['Taylor Swift', '周杰伦', '林俊杰']

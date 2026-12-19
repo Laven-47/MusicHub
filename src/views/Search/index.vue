@@ -1,204 +1,112 @@
 <template>
-  <div>
-    <h1 class="page-title">音乐搜索</h1>
-    <p class="page-subtitle">
-      搜索歌曲、歌手、专辑，结果会按歌曲分页展示，并写入本地搜索记录用于推荐。
-    </p>
-
-    <div class="search-panel">
-      <SearchBar v-model="keyword" :loading="loading" @search="handleSearch" />
-      <div v-if="userStore.searchHistory.length" class="history">
-        <span>搜索记录</span>
-        <el-tag
-          v-for="item in userStore.searchHistory"
-          :key="item"
-          class="history__tag"
-          effect="plain"
-          @click="handleSearch(item)"
-        >
-          {{ item }}
-        </el-tag>
-        <el-button text size="small" @click="userStore.clearSearchHistory()">清空</el-button>
-      </div>
+  <section class="page">
+    <h1>{{ term ? '“' + term + '” 的搜索结果' : '搜索音乐' }}</h1>
+    <div v-if="user.searchHistory.length" class="tags">
+      <span>搜索历史</span>
+      <RouterLink
+        v-for="q in user.searchHistory"
+        :key="q"
+        :to="{ path: '/search', query: { q } }"
+        class="tag"
+        >{{ q }}</RouterLink
+      >
+      <button class="text-btn" @click="user.clearSearchHistory()"><Trash2 />清空</button>
     </div>
-
-    <el-tabs v-model="activeTab" class="result-tabs">
-      <el-tab-pane label="歌曲" name="songs">
-        <div class="toolbar">
-          <span class="text-muted">共 {{ songs.length }} 首，当前第 {{ page }} 页</span>
-          <el-pagination
-            v-if="songs.length > pageSize"
-            v-model:current-page="page"
-            background
-            layout="prev, pager, next"
-            :page-size="pageSize"
-            :total="songs.length"
-          />
-        </div>
-
-        <el-skeleton :loading="loading" animated :count="6">
-          <template #default>
-            <div v-if="pagedSongs.length" class="grid">
-              <MusicCard v-for="song in pagedSongs" :key="song.trackId" :song="song" />
-            </div>
-            <div v-else class="empty-state">
-              <div>
-                <h3>输入关键词开始搜索</h3>
-                <p>可以试试：周杰伦、林俊杰、Taylor Swift。iTunes API 会返回可试听的歌曲片段。</p>
-              </div>
-            </div>
-          </template>
-        </el-skeleton>
-      </el-tab-pane>
-
-      <el-tab-pane label="歌手" name="artists">
-        <div class="artist-grid">
-          <el-card
-            v-for="artist in artists"
-            :key="artist.artistId"
-            class="simple-card"
-            shadow="hover"
+    <template v-if="term">
+      <nav class="tabs" aria-label="搜索类型">
+        <RouterLink
+          v-for="(tab, id) in tabs"
+          :key="id"
+          :class="{ selected: id === type }"
+          :to="{ path: '/search', query: { q: term, tab: id } }"
+          >{{ tab.title }}</RouterLink
+        >
+      </nav>
+      <ResultState
+        :loading="loading"
+        :error="error"
+        :empty="!items.length ? '没有找到相关' + tabs[type].title + '，换个关键词试试吧。' : ''"
+        @retry="search"
+      >
+        <ResultsGrid :type="type" :items="visible" :queue="items" />
+        <nav v-if="items.length > size" class="pager" aria-label="搜索结果分页">
+          <button class="icon" :disabled="page === 1" aria-label="上一页" @click="goPage(page - 1)">
+            <ChevronLeft />
+          </button>
+          <button
+            v-for="n in pageCount"
+            :key="n"
+            class="icon"
+            :aria-current="n === page ? 'page' : undefined"
+            @click="goPage(n)"
           >
-            <strong>{{ artist.artistName }}</strong>
-            <span>{{ artist.primaryGenreName || 'Music Artist' }}</span>
-            <el-button size="small" type="primary" plain @click="handleSearch(artist.artistName)"
-              >查看歌曲</el-button
-            >
-          </el-card>
-        </div>
-      </el-tab-pane>
-
-      <el-tab-pane label="专辑" name="albums">
-        <div class="grid">
-          <el-card
-            v-for="album in albums"
-            :key="album.collectionId"
-            class="album-card"
-            shadow="hover"
+            {{ n }}
+          </button>
+          <button
+            class="icon btn-next"
+            :disabled="page === pageCount"
+            aria-label="下一页"
+            @click="goPage(page + 1)"
           >
-            <img :src="album.artworkUrl300 || album.artworkUrl100" :alt="album.collectionName" />
-            <strong>{{ album.collectionName }}</strong>
-            <span>{{ album.artistName }}</span>
-          </el-card>
-        </div>
-      </el-tab-pane>
-    </el-tabs>
-  </div>
+            <ChevronRight />
+          </button>
+        </nav>
+      </ResultState>
+    </template>
+    <div v-else class="tags">
+      <span>试试搜索</span>
+      <RouterLink
+        v-for="q in ['周杰伦', '林俊杰', 'Taylor Swift', '孙燕姿', '五月天']"
+        :key="q"
+        :to="{ path: '/search', query: { q } }"
+        class="tag"
+        >{{ q }}</RouterLink
+      >
+    </div>
+  </section>
 </template>
-
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import SearchBar from '../../components/SearchBar.vue'
-import MusicCard from '../../components/MusicCard.vue'
-import { searchAlbums, searchArtists, searchSongs } from '../../api/music'
+import { Trash2, ChevronLeft, ChevronRight } from '@lucide/vue'
 import { useUserStore } from '../../store/userStore'
-
+import { searchAlbums, searchArtists, searchSongs } from '../../api/music'
+import { useResource } from '../../utils/useResource'
+import ResultState from '../../components/ResultState.vue'
+import ResultsGrid from '../../components/ResultsGrid.vue'
+const user = useUserStore()
 const route = useRoute()
 const router = useRouter()
-const userStore = useUserStore()
-
-const keyword = ref(String(route.query.q || ''))
-const loading = ref(false)
-const songs = ref([])
-const artists = ref([])
-const albums = ref([])
-const page = ref(1)
-const pageSize = 12
-const activeTab = ref('songs')
-
-const pagedSongs = computed(() => {
-  const start = (page.value - 1) * pageSize
-  return songs.value.slice(start, start + pageSize)
-})
-
-watch(
-  () => route.query.q,
-  (value) => {
-    if (value && value !== keyword.value) handleSearch(String(value))
-  },
+const tabs = {
+  songs: { title: '歌曲', fetch: searchSongs, limit: 60 },
+  artists: { title: '歌手', fetch: searchArtists, limit: 20 },
+  albums: { title: '专辑', fetch: searchAlbums, limit: 24 },
+}
+const size = 12
+const term = computed(() => String(route.query.q || '').trim())
+const type = computed(() =>
+  ['artists', 'albums'].includes(route.query.tab) ? route.query.tab : 'songs',
 )
-
-onMounted(() => {
-  if (keyword.value) handleSearch(keyword.value)
-})
-
-async function handleSearch(value) {
-  const term = value.trim()
-  if (!term) return
-
-  keyword.value = term
-  page.value = 1
-  loading.value = true
-  userStore.addSearchHistory(term)
-  router.replace({ path: '/search', query: { q: term } })
-
-  try {
-    const [songResults, artistResults, albumResults] = await Promise.all([
-      searchSongs(term, 60),
-      searchArtists(term, 20),
-      searchAlbums(term, 24),
-    ])
-    songs.value = songResults
-    artists.value = artistResults
-    albums.value = albumResults
-  } catch (error) {
-    console.error('搜索失败', error)
-    ElMessage.error('搜索失败，请检查网络后重试')
-  } finally {
-    loading.value = false
-  }
+const { data: items, error, loading, load, reset } = useResource()
+const pageCount = computed(() => Math.ceil(items.value.length / size))
+const page = computed(() =>
+  Math.max(1, Math.min(parseInt(route.query.page, 10) || 1, pageCount.value)),
+)
+const visible = computed(() => items.value.slice((page.value - 1) * size, page.value * size))
+function goPage(n) {
+  router.push({ path: '/search', query: { ...route.query, page: n } })
 }
+function search() {
+  const tab = tabs[type.value]
+  if (term.value) load(() => tab.fetch(term.value, tab.limit))
+  else reset()
+}
+watch(
+  term,
+  (q) => {
+    if (q) user.addSearchHistory(q)
+  },
+  { immediate: true },
+)
+watch([term, type], search, { immediate: true })
 </script>
-
-<style scoped>
-.search-panel {
-  margin-top: 26px;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: 0 14px 42px rgba(40, 55, 85, 0.08);
-}
-
-.history {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 14px;
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.history__tag {
-  cursor: pointer;
-}
-
-.result-tabs {
-  margin-top: 24px;
-}
-
-.simple-card :deep(.el-card__body) {
-  display: grid;
-  gap: 10px;
-}
-
-.simple-card span,
-.album-card span {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.album-card :deep(.el-card__body) {
-  display: grid;
-  gap: 8px;
-}
-
-.album-card img {
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 12px;
-  object-fit: cover;
-}
-</style>

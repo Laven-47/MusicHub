@@ -6,6 +6,12 @@ const routes = [
   { path: '/song/:id', name: 'song-detail', component: () => import('../views/Detail/index.vue') },
   { path: '/favorite', name: 'favorite', component: () => import('../views/Favorite/index.vue') },
   {
+    path: '/recent',
+    name: 'recent',
+    component: () => import('../views/Favorite/index.vue'),
+    props: { recent: true },
+  },
+  {
     path: '/recommend',
     name: 'recommend',
     component: () => import('../views/Recommend/index.vue'),
@@ -16,7 +22,8 @@ const routes = [
 export default createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior() {
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved
     return { top: 0 }
   },
 })

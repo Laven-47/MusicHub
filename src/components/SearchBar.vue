@@ -1,63 +1,63 @@
 <template>
-  <el-form class="search-bar" @submit.prevent="submit">
-    <el-input
-      v-model="keyword"
-      size="large"
-      clearable
-      placeholder="搜索歌曲、歌手、专辑，例如：周杰伦、林俊杰、Taylor Swift"
-      @keyup.enter="submit"
-    >
-      <template #prefix>
-        <el-icon><Search /></el-icon>
-      </template>
-    </el-input>
-    <el-button size="large" type="primary" :loading="loading" @click="submit">搜索</el-button>
-  </el-form>
+  <form role="search" class="finder" @submit.prevent="submit">
+    <button aria-label="搜索" class="icon"><Search :size="19" /></button>
+    <input
+      ref="input"
+      v-model="term"
+      enterkeyhint="search"
+      autocomplete="off"
+      maxlength="120"
+      placeholder="搜索歌曲、歌手或专辑"
+      aria-label="搜索歌曲、歌手或专辑"
+      @keydown.esc="input.blur()"
+    />
+    <button v-if="term" class="icon" type="button" aria-label="清空搜索" @click="clear">
+      <X :size="16" />
+    </button>
+    <kbd v-else>/</kbd>
+  </form>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
-import { Search } from '@element-plus/icons-vue'
-
-const props = defineProps({
-  modelValue: {
-    type: String,
-    default: '',
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-})
-
-const emit = defineEmits(['update:modelValue', 'search'])
-const keyword = ref(props.modelValue)
-
+import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { Search, X } from '@lucide/vue'
+import { useRoute, useRouter } from 'vue-router'
+const route = useRoute()
+const router = useRouter()
+const input = ref(null)
+const term = ref('')
 watch(
-  () => props.modelValue,
-  (value) => {
-    keyword.value = value
+  () => [route.name, route.query.q],
+  () => {
+    term.value = route.name === 'search' ? String(route.query.q || '') : ''
   },
+  { immediate: true },
 )
-
 function submit() {
-  const value = keyword.value.trim()
-  emit('update:modelValue', value)
-  emit('search', value)
+  const q = term.value.trim()
+  router.push({ path: '/search', query: q ? { q } : {} })
+  if (q) input.value.blur()
+  else input.value.focus()
 }
+function clear() {
+  term.value = ''
+  if (route.name === 'search') submit()
+  else input.value.focus()
+}
+function shortcut(event) {
+  if (
+    event.key !== '/' ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    event.target.matches('input, textarea, [contenteditable]') ||
+    document.querySelector('dialog[open]')
+  )
+    return
+  event.preventDefault()
+  input.value.focus()
+  input.value.select()
+}
+onMounted(() => window.addEventListener('keydown', shortcut))
+onUnmounted(() => window.removeEventListener('keydown', shortcut))
 </script>
-
-<style scoped>
-.search-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  width: 100%;
-}
-
-@media (max-width: 560px) {
-  .search-bar {
-    grid-template-columns: 1fr;
-  }
-}
-</style>

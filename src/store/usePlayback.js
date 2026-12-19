@@ -1,0 +1,161 @@
+import { onScopeDispose, ref } from 'vue'
+import { uniqueByTrackId } from '../utils/format'
+
+export function usePlayback(remember) {
+  const currentSong = ref(null)
+  const playing = ref(false)
+  const buffering = ref(false)
+  const progress = ref(0)
+  const duration = ref(0)
+  const playbackError = ref('')
+  const volume = ref(0.8)
+  const queue = ref([])
+  let audio
+  let request = 0
+
+  function pause() {
+    request++
+    audio?.pause()
+    playing.value = false
+    buffering.value = false
+  }
+
+  function fail(error) {
+    pause()
+    playbackError.value =
+      error?.name === 'NotAllowedError' ? '请点击播放继续试听' : '试听加载失败，请重试或换一首歌'
+  }
+
+  function createAudio() {
+    const player = new window.Audio()
+    player.volume = volume.value
+    player.onplaying = () => {
+      if (player.paused) return
+      playing.value = true
+      buffering.value = false
+      remember(currentSong.value)
+    }
+    player.onwaiting = () => {
+      if (!player.paused) buffering.value = true
+    }
+    player.onpause = () => {
+      // A pause queued before switching tracks can arrive after the next play().
+      if (!player.paused) return
+      playing.value = false
+      buffering.value = false
+    }
+    player.onended = () => {
+      if (!player.ended) return
+      playing.value = false
+      buffering.value = false
+      progress.value = 0
+    }
+    player.ontimeupdate = () => {
+      if (!player.ended) progress.value = player.currentTime
+    }
+    player.onloadedmetadata = player.ondurationchange = () => {
+      duration.value = Number.isFinite(player.duration) ? player.duration : 0
+    }
+    player.onerror = () => {
+      if (player.error) fail(player.error)
+    }
+    return player
+  }
+
+  function setCurrentSong(song) {
+    if (
+      currentSong.value?.trackId !== song?.trackId ||
+      currentSong.value?.previewUrl !== song?.previewUrl
+    ) {
+      pause()
+      progress.value = 0
+      duration.value = 0
+      playbackError.value = ''
+      if (audio) {
+        audio.removeAttribute('src')
+        audio.load()
+      }
+    }
+    currentSong.value = song
+    if (song?.previewUrl && !queue.value.some((item) => item.trackId === song.trackId)) {
+      queue.value.unshift(song)
+    }
+  }
+
+  async function togglePlayback(song = currentSong.value) {
+    if (!song?.previewUrl) return
+    if (song.trackId === currentSong.value?.trackId && (playing.value || buffering.value)) {
+      pause()
+      return
+    }
+
+    setCurrentSong(song)
+    const token = ++request
+    buffering.value = true
+    try {
+      audio ??= createAudio()
+      if (playbackError.value || !audio.src) audio.src = song.previewUrl
+      playbackError.value = ''
+      // Call play() within the original tap, including on mobile Safari.
+      await audio.play()
+    } catch (error) {
+      if (request === token) fail(error)
+    }
+  }
+
+  function seek(seconds) {
+    if (!audio || !duration.value || !Number.isFinite(seconds)) return
+    progress.value = Math.min(duration.value, Math.max(0, seconds))
+    audio.currentTime = progress.value
+  }
+
+  function setVolume(value) {
+    if (!Number.isFinite(value)) return
+    volume.value = Math.min(1, Math.max(0, value))
+    if (audio) audio.volume = volume.value
+  }
+
+  function setQueue(songs) {
+    queue.value = uniqueByTrackId(songs.filter((song) => song?.previewUrl))
+  }
+
+  function removeFromQueue(trackId) {
+    if (trackId === currentSong.value?.trackId) return
+    queue.value = queue.value.filter((song) => song.trackId !== trackId)
+  }
+
+  function playNext(step = 1) {
+    const songs = queue.value
+    const index = songs.findIndex((song) => song.trackId === currentSong.value?.trackId)
+    if (!songs.length || (songs.length === 1 && index === 0)) return
+    const next =
+      index < 0 ? (step < 0 ? songs.length - 1 : 0) : (index + step + songs.length) % songs.length
+    return togglePlayback(songs[next])
+  }
+
+  onScopeDispose(() => {
+    pause()
+    if (audio) {
+      audio.removeAttribute('src')
+      audio.load()
+    }
+  })
+
+  return {
+    currentSong,
+    playing,
+    buffering,
+    progress,
+    duration,
+    playbackError,
+    volume,
+    queue,
+    setCurrentSong,
+    togglePlayback,
+    seek,
+    setVolume,
+    setQueue,
+    playNext,
+    removeFromQueue,
+  }
+}

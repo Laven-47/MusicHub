@@ -1,32 +1,26 @@
-import { computed, onScopeDispose, ref } from 'vue'
+import { computed } from 'vue'
 import { defineStore } from 'pinia'
+import { uniqueByTrackId } from '../utils/format'
+import { usePlayback } from './usePlayback'
+import { useStoredList } from './useStoredList'
 
-const FAVORITE_KEY = 'musichub:favorites'
 const FAVORITE_LIMIT = 200
-
-function readFavorites() {
-  try {
-    const data = JSON.parse(localStorage.getItem(FAVORITE_KEY) || '[]')
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
-}
+const RECENT_LIMIT = 30
 
 export const useMusicStore = defineStore('music', () => {
-  const favorites = ref(readFavorites())
-  const currentSong = ref(null)
-
+  const favoriteList = useStoredList('musichub:favorites', '收藏', (list) =>
+    uniqueByTrackId(list).slice(0, FAVORITE_LIMIT),
+  )
+  const recentList = useStoredList('musichub:recent', '最近试听', (list) =>
+    uniqueByTrackId(list).slice(0, RECENT_LIMIT),
+  )
+  const storageError = computed(
+    () => favoriteList.storageError.value || recentList.storageError.value,
+  )
+  const favorites = favoriteList.items
+  const recentSongs = recentList.items
   const favoriteIds = computed(() => new Set(favorites.value.map((song) => song.trackId)))
   const favoriteCount = computed(() => favorites.value.length)
-
-  function persist() {
-    localStorage.setItem(FAVORITE_KEY, JSON.stringify(favorites.value))
-  }
-
-  function setCurrentSong(song) {
-    currentSong.value = song
-  }
 
   function isFavorite(trackId) {
     return favoriteIds.value.has(trackId)
@@ -34,41 +28,33 @@ export const useMusicStore = defineStore('music', () => {
 
   function toggleFavorite(song) {
     if (!song?.trackId) return
-
-    if (isFavorite(song.trackId)) {
-      favorites.value = favorites.value.filter((item) => item.trackId !== song.trackId)
-    } else {
-      favorites.value = [song, ...favorites.value].slice(0, FAVORITE_LIMIT)
-    }
-
-    persist()
+    if (isFavorite(song.trackId)) removeFavorite(song.trackId)
+    else favoriteList.save([song, ...favorites.value].slice(0, FAVORITE_LIMIT))
   }
 
   function removeFavorite(trackId) {
-    favorites.value = favorites.value.filter((song) => song.trackId !== trackId)
-    persist()
+    favoriteList.save(favorites.value.filter((song) => song.trackId !== trackId))
   }
 
-  function onStorage(event) {
-    if (event.key !== FAVORITE_KEY) return
-    try {
-      favorites.value = JSON.parse(event.newValue || '[]')
-    } catch {
-      favorites.value = []
-    }
+  function remember(song) {
+    if (recentSongs.value[0]?.trackId === song.trackId) return
+    recentList.save(uniqueByTrackId([song, ...recentSongs.value]).slice(0, RECENT_LIMIT))
   }
 
-  window.addEventListener('storage', onStorage)
-  onScopeDispose(() => window.removeEventListener('storage', onStorage))
+  function clearRecent() {
+    recentList.save([])
+  }
 
   return {
     favorites,
-    currentSong,
     favoriteIds,
     favoriteCount,
-    setCurrentSong,
     isFavorite,
     toggleFavorite,
     removeFavorite,
+    recentSongs,
+    clearRecent,
+    storageError,
+    ...usePlayback(remember),
   }
 })
