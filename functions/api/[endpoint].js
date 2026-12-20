@@ -57,7 +57,13 @@ export async function onRequest({ request, waitUntil }) {
 
   const signal = globalThis.AbortSignal.timeout(7000)
   try {
-    const response = await fetch(upstream.href, { headers: { Accept: 'application/json' }, signal })
+    const response = await fetch(upstream.href, {
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'MusicHub/1.0 (+https://github.com/Laven-47/MusicHub)',
+      },
+      signal,
+    })
     if (!response.ok) {
       const after = response.headers.get('Retry-After')
       return failure(response.status, 'upstream_error', after ? { 'Retry-After': after } : {})

@@ -93,6 +93,13 @@ describe('音乐目录', () => {
 })
 
 describe('传输容错', () => {
+  it('备用接口受限时明确提示切换音源，不误报为空或重复发起请求', async () => {
+    const blocked = { response: { status: 403 } }
+    axios.get.mockRejectedValueOnce(networkError).mockRejectedValueOnce(blocked)
+    await expect(api.searchSongs('测试')).rejects.toBe(blocked)
+    expect(api.errorMessage(blocked)).toContain('切换音源')
+    expect(axios.get).toHaveBeenCalledTimes(2)
+  })
   it.each([networkError, { code: 'ECONNABORTED' }, { response: { status: 503 } }])(
     '直连失败时只尝试一次同源备用地址 (%j)',
     async (error) => {

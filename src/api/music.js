@@ -9,6 +9,7 @@ const timeoutCodes = ['ECONNABORTED', 'ETIMEDOUT']
 
 export function errorMessage(error) {
   const status = error?.response?.status
+  if (status === 403) return '当前音源限制了这次访问，请稍后重试或切换音源。'
   if (status === 429 || error?.message === 'RATE_LIMITED') {
     return '音乐服务请求过于频繁，请稍后再试。'
   }
