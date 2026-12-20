@@ -24,7 +24,7 @@ import { Search, X } from '@lucide/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCatalog } from '../store/catalog'
 const catalog = useCatalog()
-const label = computed(() => (catalog.full ? '搜索整曲或音乐人' : '搜索歌曲、歌手或专辑'))
+const label = computed(() => (catalog.domestic ? '搜索歌曲或歌手' : '搜索歌曲、歌手或专辑'))
 const route = useRoute()
 const router = useRouter()
 const input = ref(null)
@@ -38,7 +38,9 @@ watch(
 )
 function submit() {
   const q = term.value.trim()
-  router.push({ path: '/search', query: q ? { q } : {} })
+  const query = q ? { q } : {}
+  if (q && catalog.domestic && route.query.source === 'tencent') query.source = 'tencent'
+  router.push({ path: '/search', query })
   if (q) input.value.blur()
   else input.value.focus()
 }

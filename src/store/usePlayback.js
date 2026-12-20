@@ -1,5 +1,5 @@
 import { onScopeDispose, ref } from 'vue'
-import { audioUrl, uniqueByTrackId } from '../utils/format'
+import { audioUrl, isDomesticSong, uniqueByTrackId } from '../utils/format'
 
 export function usePlayback(remember) {
   const currentSong = ref(null)
@@ -12,18 +12,38 @@ export function usePlayback(remember) {
   const queue = ref([])
   let audio
   let request = 0
+  let startupTimer
+  let fallback = ''
+
+  function clearStartup() {
+    window.clearTimeout(startupTimer)
+    fallback = ''
+  }
 
   function pause() {
     request++
+    clearStartup()
     audio?.pause()
     playing.value = false
     buffering.value = false
   }
 
   function fail(error) {
+    // Only switch gateways while starting the same recording. Never restart a
+    // song mid-playback or retry a browser's user-gesture restriction.
+    if (fallback && error?.name !== 'NotAllowedError') {
+      const url = fallback
+      clearStartup()
+      duration.value = 0
+      return start(url)
+    }
     pause()
     playbackError.value =
-      error?.name === 'NotAllowedError' ? '请点击播放按钮继续' : '音频加载失败，请重试或换一首歌'
+      error?.name === 'NotAllowedError'
+        ? '请点击播放按钮继续'
+        : isDomesticSong(currentSong.value)
+          ? '当前歌曲暂时无法播放'
+          : '音频加载失败，请重试或换一首歌'
   }
 
   function createAudio() {
@@ -31,6 +51,7 @@ export function usePlayback(remember) {
     player.volume = volume.value
     player.onplaying = () => {
       if (player.paused || !currentSong.value) return
+      clearStartup()
       playing.value = true
       buffering.value = false
       remember(currentSong.value)
@@ -84,7 +105,7 @@ export function usePlayback(remember) {
     }
   }
 
-  async function togglePlayback(song = currentSong.value) {
+  function togglePlayback(song = currentSong.value) {
     const url = audioUrl(song)
     if (!url) return
     if (song.trackId === currentSong.value?.trackId && (playing.value || buffering.value)) {
@@ -93,16 +114,28 @@ export function usePlayback(remember) {
     }
 
     setCurrentSong(song)
+    const reload = !!playbackError.value || !audio?.src
+    if (song.fallbackUrl && (reload || audio?.src === url) && !progress.value)
+      fallback = song.fallbackUrl
+    return start(reload ? url : '')
+  }
+
+  async function start(url) {
     const token = ++request
     buffering.value = true
     try {
       audio ??= createAudio()
-      if (playbackError.value || !audio.src) audio.src = url
+      if (url) audio.src = url
       playbackError.value = ''
+      if (currentSong.value.fallbackUrl) {
+        startupTimer = window.setTimeout(() => {
+          if (request === token) fail()
+        }, 12000)
+      }
       // Call play() within the original tap, including on mobile Safari.
       await audio.play()
     } catch (error) {
-      if (request === token) fail(error)
+      if (request === token) return fail(error)
     }
   }
 

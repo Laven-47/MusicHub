@@ -734,7 +734,9 @@ dialog form {
   padding: 10px;
   text-align: center;
 }
-.audio-error button {
+.audio-error button,
+.audio-error a {
+  white-space: nowrap;
   text-decoration: underline;
 }
 .compact .audio-error {
@@ -1183,26 +1185,22 @@ dialog form {
 .detail .source-link:hover {
   color: var(--accent);
 }
-.full-hero h1 {
+.domestic-hero h1 {
   font-size: clamp(30px, 3.3vw, 50px);
 }
-.full-hero .play {
+.domestic-hero .play {
   min-width: 118px;
 }
-.full-hero .truncate {
+.domestic-hero .truncate {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.full-hero p.truncate {
+.domestic-hero p.truncate {
   display: block;
   white-space: nowrap;
-}
-.search-sources {
-  margin: 20px 0;
-  color: var(--muted);
 }
 .section .notice,
 .page .notice {
@@ -1253,14 +1251,14 @@ dialog form {
   .finder {
     grid-column: 2/4;
   }
-  .full-hero h1 {
+  .domestic-hero h1 {
     font-size: 24px;
     margin-block: 6px;
   }
-  .full-hero .play {
+  .domestic-hero .play {
     min-width: 100px;
   }
-  .full-hero .hero-actions {
+  .domestic-hero .hero-actions {
     margin-top: 14px;
   }
 }

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  alternateSourceSearch,
   audioUrl,
   formatDuration,
   formatSeconds,
-  isFullSong,
+  formatStreamDuration,
+  isDomesticSong,
   playbackDuration,
   songLink,
   sourceLabel,
@@ -96,35 +98,52 @@ describe('song sources', () => {
     expect(audioUrl(apple)).toBe('apple.m4a')
     expect(audioUrl({ ...apple, source: 'apple', streamUrl: 'ignored.mp3' })).toBe('apple.m4a')
     expect(sourceLabel(apple)).toBe('Apple Music')
-    expect(isFullSong(apple)).toBe(false)
+    expect(isDomesticSong(apple)).toBe(false)
     expect(playbackDuration(apple)).toBe(30)
     expect(playbackDuration(apple, 27)).toBe(27)
     expect(songLink(apple)).toEqual({ path: '/song/123', query: { region: 'TW' } })
     expect(songLink({ trackId: 123 })).toEqual({ path: '/song/123', query: {} })
   })
 
-  it.each([
-    ['audius', 'Audius', 'abc'],
-    ['jamendo', 'Jamendo', '123'],
-  ])('uses %s stream URLs, duration and namespaced links', (source, label, id) => {
+  it('uses NetEase stream URLs, duration and namespaced links', () => {
     const song = {
-      source,
-      trackId: source + ':' + id,
+      source: 'netease',
+      trackId: 'netease:591321',
       streamUrl: 'song.mp3',
       trackTimeMillis: 225000,
     }
-    expect(isFullSong(song)).toBe(true)
+    expect(isDomesticSong(song)).toBe(true)
     expect(audioUrl(song)).toBe('song.mp3')
-    expect(sourceLabel(song)).toBe(label)
-    expect(songLink(song)).toEqual({ path: '/song/' + source + ':' + id, query: {} })
+    expect(sourceLabel(song)).toBe('网易云音乐')
+    expect(songLink(song)).toEqual({ path: '/song/netease:591321', query: {} })
     expect(playbackDuration(song, 0)).toBe(225)
     expect(playbackDuration(song, 226.2)).toBe(226.2)
-    expect(playbackDuration({ source })).toBe(0)
-    expect(audioUrl({ source, previewUrl: 'wrong.m4a' })).toBe('')
+    expect(playbackDuration({ source: 'netease' })).toBe(0)
+    expect(audioUrl({ source: 'netease', previewUrl: 'wrong.m4a' })).toBe('')
   })
 
   it('rejects missing or blank audio URLs', () => {
     expect(audioUrl(null)).toBe('')
-    expect(audioUrl({ source: 'audius', streamUrl: '   ' })).toBe('')
+    expect(audioUrl({ source: 'netease', streamUrl: '   ' })).toBe('')
+  })
+
+  it('uses the measured stream length and identifies short extracts without assuming a duration', () => {
+    expect(formatStreamDuration(0)).toBe('--:--')
+    expect(formatStreamDuration(Infinity)).toBe('--:--')
+    expect(formatStreamDuration(30.08)).toBe('0:30 · 短片段')
+    expect(formatStreamDuration(270.74)).toBe('4:31')
+  })
+
+  it('keeps QQ Music results external even when a stream or preview URL is present', () => {
+    const song = { source: 'tencent', streamUrl: 'song.mp3', previewUrl: 'preview.m4a' }
+    expect(sourceLabel(song)).toBe('QQ 音乐')
+    expect(audioUrl(song)).toBe('')
+  })
+
+  it('searches QQ Music by title when playback fails', () => {
+    expect(alternateSourceSearch({ source: 'netease', trackName: '晴天 (Live)' })).toEqual({
+      path: '/search',
+      query: { q: '晴天 (Live)', source: 'tencent' },
+    })
   })
 })

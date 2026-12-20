@@ -37,6 +37,7 @@ beforeEach(() => {
 afterEach(() => {
   store.$dispose()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 describe('preview playback', () => {
@@ -138,48 +139,129 @@ describe('preview playback', () => {
   })
 })
 
-describe('full-track playback', () => {
-  const fullTrack = (source) => ({
-    source,
-    trackId: source + ':1',
-    streamUrl: 'https://example.org/' + source + '.mp3',
+describe('domestic playback', () => {
+  const domesticTrack = (id) => ({
+    source: 'netease',
+    trackId: 'netease:' + id,
+    streamUrl: 'https://example.org/' + id + '.mp3',
   })
   beforeEach(() => {
-    useCatalog().full = true
+    useCatalog().domestic = true
   })
-  const audius = fullTrack('audius')
-  const jamendo = fullTrack('jamendo')
+  const first = domesticTrack(1)
+  const second = domesticTrack(2)
+  const backedUp = { ...first, fallbackUrl: 'https://other.example.org/1.mp3' }
+
+  it('starts the same song on the backup gateway once, then resumes that stream', async () => {
+    audio.play.mockRejectedValueOnce(new Error('unavailable'))
+    await store.togglePlayback(backedUp)
+    expect(audio.src).toBe(backedUp.fallbackUrl)
+    expect(store.recentSongs).toEqual([backedUp])
+    expect(store.playbackError).toBe('')
+    await store.togglePlayback()
+    await store.togglePlayback()
+    expect(audio.src).toBe(backedUp.fallbackUrl)
+    expect(audio.play).toHaveBeenCalledTimes(3)
+    audio.error = { code: 2 }
+    audio.onerror()
+    expect(audio.play).toHaveBeenCalledTimes(3)
+    expect(store.playbackError).toBeTruthy()
+  })
+
+  it('handles a media error followed by a stale rejection without cancelling the backup', async () => {
+    let rejectFirst
+    audio.play.mockImplementationOnce(() => new Promise((_, reject) => (rejectFirst = reject)))
+    const pending = store.togglePlayback(backedUp)
+    audio.error = { code: 4 }
+    audio.onerror()
+    rejectFirst(new Error('unsupported'))
+    await pending
+    expect(audio.src).toBe(backedUp.fallbackUrl)
+    expect(store.playing).toBe(true)
+    expect(store.playbackError).toBe('')
+  })
+
+  it('stops retrying on two failed streams and restarts with the primary on explicit retry', async () => {
+    audio.play.mockRejectedValueOnce(new Error()).mockRejectedValueOnce(new Error())
+    await store.togglePlayback(backedUp)
+    expect(audio.play).toHaveBeenCalledTimes(2)
+    expect(store.playbackError).toBeTruthy()
+    expect(store.recentSongs).toEqual([])
+    await store.togglePlayback()
+    expect(audio.src).toBe(first.streamUrl)
+    expect(store.playing).toBe(true)
+  })
+
+  it('does not retry when user interaction is required', async () => {
+    audio.play.mockRejectedValueOnce({ name: 'NotAllowedError' })
+    await store.togglePlayback(backedUp)
+    expect(audio.play).toHaveBeenCalledOnce()
+    expect(store.playbackError).toContain('点击')
+  })
+
+  it('times out a stalled gateway and clears pending retries on source switch', async () => {
+    vi.useFakeTimers()
+    audio.play.mockImplementation(() => new Promise(() => {}))
+    store.togglePlayback(backedUp)
+    vi.advanceTimersByTime(12000)
+    expect(audio.src).toBe(backedUp.fallbackUrl)
+    vi.advanceTimersByTime(12000)
+    expect(store.playbackError).toBeTruthy()
+    store.togglePlayback(backedUp)
+    useCatalog().domestic = false
+    vi.advanceTimersByTime(24000)
+    expect(audio.play).toHaveBeenCalledTimes(3)
+    expect(store.playbackError).toBe('')
+    expect(store.currentSong).toBeNull()
+  })
+
+  it('measures the returned media per song and clamps seeking to the available clip', async () => {
+    await store.togglePlayback(first)
+    audio.duration = 171
+    audio.onloadedmetadata()
+    expect(store.duration).toBe(171)
+    await store.togglePlayback(second)
+    expect(store.duration).toBe(0)
+    audio.duration = 30
+    audio.ondurationchange()
+    store.seek(120)
+    expect(store.duration).toBe(30)
+    expect(audio.currentTime).toBe(30)
+  })
 
   it('keeps identical numeric IDs from different sources distinct in queue, history and favorites', async () => {
-    const songs = [audius, jamendo]
-    store.setQueue([...songs, audius, { source: 'jamendo', trackId: 'jamendo:99' }])
+    const songs = [first, second]
+    store.setQueue([...songs, first, { source: 'netease', trackId: 'netease:99' }])
     expect(store.queue).toEqual(songs)
-    await store.togglePlayback(audius)
-    expect(audio.src).toBe(audius.streamUrl)
+    await store.togglePlayback(first)
+    expect(audio.src).toBe(first.streamUrl)
     await store.playNext()
-    expect(audio.src).toBe(jamendo.streamUrl)
-    expect(store.recentSongs).toEqual([jamendo, audius])
+    expect(audio.src).toBe(second.streamUrl)
+    expect(store.recentSongs).toEqual([second, first])
     songs.forEach((song) => store.toggleFavorite(song))
-    expect(store.favorites).toEqual([jamendo, audius])
-    useCatalog().full = false
+    expect(store.favorites).toEqual([second, first])
+    useCatalog().domestic = false
     expect(store.favorites).toEqual([])
     expect(store.recentSongs).toEqual([])
     store.toggleFavorite(track(1))
     await store.togglePlayback(track(1))
     expect(audio.src).toBe(track(1).previewUrl)
-    useCatalog().full = true
-    expect(store.favorites).toEqual([jamendo, audius])
-    expect(store.recentSongs).toEqual([jamendo, audius])
+    expect(store.favorites).toEqual([track(1)])
+    expect(store.recentSongs).toEqual([track(1)])
+    expect(store.queue).toEqual([track(1)])
+    useCatalog().domestic = true
+    expect(store.favorites).toEqual([second, first])
+    expect(store.recentSongs).toEqual([second, first])
     expect(AudioMock).toHaveBeenCalledOnce()
   })
 
   it('releases media and discards stale playback events on a source switch', async () => {
-    await store.togglePlayback(jamendo)
+    await store.togglePlayback(second)
     audio.duration = 224
     audio.onloadedmetadata()
     store.seek(180)
     expect(store.progress).toBe(180)
-    useCatalog().full = false
+    useCatalog().domestic = false
     audio.onloadedmetadata()
     audio.ontimeupdate()
     audio.error = { code: 2 }
@@ -194,14 +276,30 @@ describe('full-track playback', () => {
     expect(store.playing).toBe(false)
     expect(store.buffering).toBe(false)
     expect(store.recentSongs).toEqual([])
-    useCatalog().full = true
-    expect(store.recentSongs).toEqual([jamendo])
+    useCatalog().domestic = true
+    expect(store.recentSongs).toEqual([second])
+  })
+
+  it('restores each catalog separately after a fresh visit starts on Apple', async () => {
+    store.toggleFavorite(second)
+    await store.togglePlayback(first)
+    store.$dispose()
+    setActivePinia(createPinia())
+    store = useMusicStore()
+    expect(useCatalog().domestic).toBe(false)
+    expect(store.favorites).toEqual([])
+    expect(store.recentSongs).toEqual([])
+    useCatalog().domestic = true
+    expect(store.favorites).toEqual([second])
+    expect(store.recentSongs).toEqual([first])
+    expect(store.currentSong).toBeNull()
+    expect(store.queue).toEqual([])
   })
 
   it('loads fresh stream URLs for paused songs and keeps the queue up to date', async () => {
-    await store.togglePlayback(audius)
+    await store.togglePlayback(first)
     await store.togglePlayback()
-    const fresh = { ...audius, streamUrl: audius.streamUrl + '?updated' }
+    const fresh = { ...first, streamUrl: first.streamUrl + '?updated' }
     await store.togglePlayback(fresh)
     expect(audio.src).toBe(fresh.streamUrl)
     expect(store.queue).toEqual([fresh])

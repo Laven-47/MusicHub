@@ -12,7 +12,7 @@
           <strong class="truncate">{{ song.trackName }}</strong>
           <span class="truncate byline">{{ song.artistName }}</span>
         </button>
-        <SourceLink v-if="isFullSong(song)" :song="song" />
+        <SourceLink v-if="isDomesticSong(song)" :song="song" />
       </div>
     </div>
     <PlayButton :song="song" />
@@ -31,7 +31,7 @@ import { X } from '@lucide/vue'
 import { useMusicStore } from '../store/musicStore'
 import CoverArt from './CoverArt.vue'
 import PlayButton from './PlayButton.vue'
-import { isFullSong } from '../utils/format'
+import { isDomesticSong } from '../utils/format'
 import SourceLink from './SourceLink.vue'
 const music = useMusicStore()
 </script>

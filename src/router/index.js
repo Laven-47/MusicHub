@@ -32,7 +32,6 @@ const router = createRouter({
 
 // A shared track URL is an explicit choice of catalog, also on back/forward navigation.
 router.afterEach((to, from, failure) => {
-  if (!failure && to.name === 'song-detail')
-    useCatalog().full = /^(audius|jamendo):/.test(to.params.id)
+  if (!failure && to.name === 'song-detail') useCatalog().domestic = /^netease:/.test(to.params.id)
 })
 export default router

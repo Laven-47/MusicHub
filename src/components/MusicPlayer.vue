@@ -3,7 +3,7 @@
     v-if="song"
     class="music-player"
     :class="{ compact }"
-    :aria-label="isFullSong(song) ? '音乐播放器' : '试听播放器'"
+    :aria-label="isDomesticSong(song) ? '音乐播放器' : '试听播放器'"
   >
     <div class="player-inner" :class="{ container: compact }">
       <div class="player-info">
@@ -17,7 +17,7 @@
             </RouterLink>
             <div class="byline">
               <span class="truncate">{{ song.artistName }}</span>
-              <SourceLink v-if="isFullSong(song)" :song="song" />
+              <SourceLink v-if="isDomesticSong(song)" :song="song" />
             </div>
           </div>
         </div>
@@ -46,7 +46,7 @@
         <div class="timeline">
           <span>{{ formatSeconds(music.progress) }}</span>
           <input
-            :aria-label="isFullSong(song) ? '播放进度' : '试听进度'"
+            :aria-label="isDomesticSong(song) ? '播放进度' : '试听进度'"
             type="range"
             :disabled="!music.duration"
             min="0"
@@ -56,7 +56,9 @@
             :style="{ '--fill': (duration ? (100 * music.progress) / duration : 0) + '%' }"
             @input="music.seek($event.target.valueAsNumber)"
           />
-          <span>{{ duration ? formatSeconds(duration) : '--:--' }}</span>
+          <span>{{
+            isDomesticSong(song) ? formatStreamDuration(duration) : formatSeconds(duration)
+          }}</span>
         </div>
       </div>
       <div class="player-options">
@@ -90,6 +92,9 @@
     </div>
     <div v-if="music.playbackError" role="alert" class="audio-error">
       {{ music.playbackError }} <button @click="music.togglePlayback()">重试</button>
+      <template v-if="isDomesticSong(song)">
+        · <RouterLink :to="alternateSourceSearch(song)">去 QQ 音乐搜</RouterLink>
+      </template>
     </div>
     <dialog
       v-if="compact"
@@ -112,7 +117,14 @@
 import { computed, ref } from 'vue'
 import { SkipBack, SkipForward, ListMusic, Volume2, VolumeX, X, ChevronRight } from '@lucide/vue'
 import { useMusicStore } from '../store/musicStore'
-import { formatSeconds, isFullSong, playbackDuration, songLink } from '../utils/format'
+import {
+  alternateSourceSearch,
+  formatSeconds,
+  formatStreamDuration,
+  isDomesticSong,
+  playbackDuration,
+  songLink,
+} from '../utils/format'
 import CoverArt from './CoverArt.vue'
 import PlayButton from './PlayButton.vue'
 import HeartButton from './HeartButton.vue'

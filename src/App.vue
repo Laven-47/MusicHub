@@ -26,7 +26,7 @@
     <aside v-if="notice" class="notice" role="status">
       {{ notice }} <button class="icon" aria-label="关闭提示" @click="notice = ''"><X /></button>
     </aside>
-    <RouterView :key="catalog.full && $route.name !== 'song-detail' ? 'full' : 'default'" />
+    <RouterView :key="catalog.domestic && $route.name !== 'song-detail' ? 'domestic' : 'default'" />
   </main>
   <MusicPlayer v-if="music.currentSong && $route.name !== 'player'" compact />
 </template>

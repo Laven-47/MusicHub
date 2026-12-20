@@ -30,8 +30,8 @@
 import { computed, ref } from 'vue'
 import { RefreshCw } from '@lucide/vue'
 import { useCatalog } from '../../store/catalog'
-import { fullCatalog } from '../../api/fullMusic'
-import { getFullTerms, getRecommendationTerms } from '../../utils/recommendations'
+import { domesticCatalog } from '../../api/domesticMusic'
+import { getDomesticTerms, getRecommendationTerms } from '../../utils/recommendations'
 import { useMusicStore } from '../../store/musicStore'
 import { useUserStore } from '../../store/userStore'
 import { searchSongs } from '../../api/music'
@@ -39,7 +39,7 @@ import { uniqueByTrackId } from '../../utils/format'
 import { useResource } from '../../utils/useResource'
 import ResultState from '../../components/ResultState.vue'
 import ResultsGrid from '../../components/ResultsGrid.vue'
-const full = useCatalog().full
+const domestic = useCatalog().domestic
 const music = useMusicStore()
 const user = useUserStore()
 const terms = ref([])
@@ -51,7 +51,7 @@ const visible = computed(() =>
 )
 function refresh() {
   if (loading.value) return
-  const suggest = full ? getFullTerms : getRecommendationTerms
+  const suggest = domestic ? getDomesticTerms : getRecommendationTerms
   terms.value = suggest({
     favorites: music.favorites,
     searchHistory: user.searchHistory,
@@ -59,17 +59,13 @@ function refresh() {
   partial.value = false
   const next = songs.value.length ? offset.value + 18 : 0
   load(async () => {
-    const batches = await Promise.allSettled(
-      terms.value.map(async (q) =>
-        full ? fullCatalog(q, 18) : { tracks: await searchSongs(q, 18) },
-      ),
-    )
-    const responses = batches
+    const search = domestic ? domesticCatalog : searchSongs
+    const batches = await Promise.allSettled(terms.value.map((q) => search(q, 18)))
+    const results = batches
       .filter((batch) => batch.status === 'fulfilled')
       .map((batch) => batch.value)
-    if (!responses.length) throw batches[0].reason
-    partial.value = responses.length < batches.length || responses.some((item) => item.failed)
-    const results = responses.map((item) => item.tracks)
+    if (!results.length) throw batches[0].reason
+    partial.value = results.length < batches.length
     const interleaved = Array.from({ length: 18 }, (_, i) => results.map((list) => list[i])).flat()
     const available = uniqueByTrackId(interleaved).filter((song) => !music.isFavorite(song.trackId))
     offset.value = available.length ? next % available.length : 0

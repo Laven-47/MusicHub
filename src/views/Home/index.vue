@@ -1,6 +1,6 @@
 <template>
-  <section class="hero" :class="{ 'full-hero': full }" aria-label="今日精选">
-    <div class="eyebrow"><AudioLines :size="19" /> {{ full ? '整曲精选' : '今日精选' }}</div>
+  <section class="hero" :class="{ 'domestic-hero': domestic }" aria-label="今日精选">
+    <div class="eyebrow"><AudioLines :size="19" /> {{ domestic ? '热门精选' : '今日精选' }}</div>
     <template v-if="featured">
       <h1>
         <RouterLink :to="songLink(featured)" :title="featured.trackName" class="truncate">{{
@@ -8,10 +8,10 @@
         }}</RouterLink>
       </h1>
       <p class="truncate">
-        {{ featured.artistName }}<span>·</span><SourceLink v-if="full" :song="featured" /><template
-          v-else
-          >{{ featured.collectionName }}</template
-        >
+        {{ featured.artistName }}<span>·</span
+        ><SourceLink v-if="domestic" :song="featured" /><template v-else>{{
+          featured.collectionName
+        }}</template>
       </p>
       <div class="hero-actions">
         <PlayButton text :song="featured" :songs="songs" />
@@ -36,8 +36,8 @@
   <section class="section">
     <div class="section-head">
       <h2>
-        {{ full ? '热门单曲' : '华语经典' }}
-        <small v-if="full && result">{{ result.providers }}</small>
+        {{ domestic ? '热门单曲' : '华语经典' }}
+        <small v-if="domestic">网易云音乐</small>
       </h2>
       <button
         v-if="songs.length > 6"
@@ -47,7 +47,6 @@
         <RefreshCw />换一批
       </button>
     </div>
-    <SourceNotice :failed="result?.failed" @retry="loadSongs" />
     <ResultState
       :loading="loading"
       :error="error"
@@ -57,20 +56,11 @@
       <ResultsGrid :items="visibleSongs" :queue="songs" />
     </ResultState>
   </section>
-  <section v-if="full" class="section">
-    <h2>探索风格</h2>
+  <section v-if="domestic" class="section">
+    <h2>华语歌手</h2>
     <div class="tags">
       <RouterLink
-        v-for="q in [
-          'Lo-fi',
-          'Electronic',
-          'Hip-Hop',
-          'Acoustic',
-          'Jazz',
-          'Ambient',
-          'Rock',
-          'Pop',
-        ]"
+        v-for="q in domesticArtists"
         :key="q"
         :to="{ path: '/search', query: { q } }"
         class="tag"
@@ -101,10 +91,10 @@ import { AudioLines, ChevronLeft, ChevronRight, RefreshCw, Search } from '@lucid
 import { getSongsByIds, searchAlbums, searchArtists } from '../../api/music'
 import { useMusicStore } from '../../store/musicStore'
 import { useResource } from '../../utils/useResource'
-import { fullCatalog } from '../../api/fullMusic'
+import { domesticArtists } from '../../utils/recommendations'
+import { domesticCatalog } from '../../api/domesticMusic'
 import { useCatalog } from '../../store/catalog'
 import SourceLink from '../../components/SourceLink.vue'
-import SourceNotice from '../../components/SourceNotice.vue'
 import { songLink, audioUrl } from '../../utils/format'
 import PlayButton from '../../components/PlayButton.vue'
 import HeartButton from '../../components/HeartButton.vue'
@@ -118,9 +108,8 @@ const picks = [
   183919743, 1422581998,
 ]
 const music = useMusicStore()
-const full = useCatalog().full
-const { data: result, loading, error, load } = useResource(null)
-const songs = computed(() => result.value?.tracks || [])
+const domestic = useCatalog().domestic
+const { data: songs, loading, error, load } = useResource()
 const batch = ref(0)
 const slide = ref(0)
 const highlights = computed(() => songs.value.filter(audioUrl).slice(0, 5))
@@ -135,7 +124,7 @@ function changeSlide(n) {
 async function loadSongs() {
   slide.value = 0
   batch.value = 0
-  await load(async () => (full ? fullCatalog('', 18) : { tracks: await getSongsByIds(picks) }))
+  await load(() => (domestic ? domesticCatalog('', 18) : getSongsByIds(picks)))
   if (!music.currentSong && featured.value) {
     music.setQueue(songs.value)
     music.setCurrentSong(featured.value)
@@ -148,7 +137,7 @@ function section(title, type, term, search) {
   return reactive({ title, type, term, ...resource, reload })
 }
 loadSongs()
-const discovery = full
+const discovery = domestic
   ? []
   : [
       section('专辑精选', 'albums', '周杰伦', searchAlbums),

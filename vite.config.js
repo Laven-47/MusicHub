@@ -1,16 +1,13 @@
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { onRequest } from './functions/api/[endpoint].js'
-import { onRequest as jamendo } from './functions/api/jamendo.js'
 
 function mountMusicApi(server) {
-  const env = loadEnv(server.config.mode, server.config.envDir, 'JAMENDO_CLIENT_ID')
   server.middlewares.use(async (req, res, next) => {
     if (!req.url.startsWith('/api/')) return next()
     try {
       const request = { method: req.method, url: 'http://localhost' + req.url }
-      const handler = new URL(request.url).pathname === '/api/jamendo' ? jamendo : onRequest
-      const response = await handler({ request, env })
+      const response = await onRequest({ request })
       res.writeHead(response.status, Object.fromEntries(response.headers))
       res.end(await response.text())
     } catch (error) {

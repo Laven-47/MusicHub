@@ -48,7 +48,7 @@ export const useMusicStore = defineStore('music', () => {
   const playback = usePlayback(remember)
   const catalog = useCatalog()
   watch(
-    () => catalog.full,
+    () => catalog.domestic,
     () => {
       playback.setCurrentSong(null)
       playback.setQueue([])

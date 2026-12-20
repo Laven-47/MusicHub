@@ -26,15 +26,25 @@ export function getRecommendationTerms({ favorites = [], searchHistory = [] } = 
   return cleanHistory.length ? cleanHistory.slice(0, 3) : fallbackTerms
 }
 
-export function getFullTerms({ favorites = [], searchHistory = [] } = {}) {
+export const domesticArtists = [
+  '陈奕迅',
+  '孙燕姿',
+  '许嵩',
+  '周杰伦',
+  '林俊杰',
+  '邓紫棋',
+  '周深',
+  '五月天',
+]
+
+export function getDomesticTerms({ favorites = [], searchHistory = [] } = {}) {
   const choices = [
     favorites[0]?.artistName,
     searchHistory[0],
-    favorites[0]?.primaryGenreName,
+    ...favorites.slice(1).map((song) => song.artistName),
     ...searchHistory.slice(1),
-    'Lo-fi',
-    'Electronic',
-    'Jazz',
+    ...domesticArtists,
   ]
-  return [...new Set(choices.filter(Boolean))].slice(0, 3)
+  const terms = choices.filter((term) => typeof term === 'string').map((term) => term.trim())
+  return [...new Set(terms.filter(Boolean))].slice(0, 3)
 }
