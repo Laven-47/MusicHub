@@ -58,7 +58,7 @@ describe('网易云音乐 · Meting', () => {
         { ...row, url: url(primary, '123abc') },
         { ...row, url: url('https://other.example', 12) },
         { ...row, url: row.url.replace('url', 'lrc') },
-        { ...row, url: row.url.replace('netease', 'tencent') },
+        { ...row, url: row.url.replace('netease', 'unknown') },
         { ...row, pic: 'https://p1.music.126.net.evil.example/image' },
       ],
     })
@@ -97,7 +97,7 @@ describe('网易云音乐 · Meting', () => {
     axios.get.mockResolvedValueOnce({ data: [alternate] })
     expect(await api.domesticDetail('netease:1')).toBeNull()
   })
-  it.each(['tencent:123', 'netease:12#', 'netease:0', 'netease:1:2', '123'])(
+  it.each(['unknown:123', 'netease:12#', 'netease:0', 'netease:1:2', '123'])(
     '拒绝其他来源或错误的详情编号 %s',
     async (id) => {
       expect(await api.domesticDetail(id)).toBeNull()
@@ -136,33 +136,5 @@ describe('网易云音乐 · Meting', () => {
       .mockResolvedValueOnce({ data: [row] })
     await expect(api.domesticCatalog('晴天')).rejects.toThrow('INVALID_RESPONSE')
     expect(await api.domesticCatalog('晴天')).toHaveLength(1)
-  })
-})
-describe('QQ 音乐外链', () => {
-  it('按需获取，限制外链目标并忽略临时音频地址', async () => {
-    const entry = {
-      mid: '0039MnYb0qxYhV',
-      song: '晴天',
-      singer: '周杰伦',
-      url: 'https://example.org/temp',
-      cover: 'https://y.qq.com/music/photo_new/T002R800x800M000000MkMni19ClKG.jpg',
-    }
-    axios.get.mockResolvedValueOnce({
-      data: { code: 200, data: [entry, entry, { ...entry, mid: '../a' }] },
-    })
-    expect(await api.qqSearch('  ')).toEqual([])
-    const songs = await api.qqSearch(' 晴天 ')
-    expect(axios.get).toHaveBeenCalledOnce()
-    expect(axios.get.mock.calls[0][0]).toBe(vkeys + 'tencent')
-    expect(songs).toEqual([
-      {
-        source: 'tencent',
-        trackId: 'tencent:0039MnYb0qxYhV',
-        trackName: '晴天',
-        artistName: '周杰伦',
-        trackViewUrl: 'https://y.qq.com/n/ryqq/songDetail/0039MnYb0qxYhV',
-        artworkUrl300: 'https://y.gtimg.cn/music/photo_new/T002R300x300M000000MkMni19ClKG.jpg',
-      },
-    ])
   })
 })

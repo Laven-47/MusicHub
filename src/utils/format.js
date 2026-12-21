@@ -31,25 +31,16 @@ export function songLink(song) {
   return { path: '/song/' + song.trackId, query: song.storefront === 'TW' ? { region: 'TW' } : {} }
 }
 
-export function alternateSourceSearch(song) {
-  return {
-    path: '/search',
-    query: { q: song.trackName, source: 'tencent' },
-  }
-}
-
 export function isDomesticSong(song) {
   return song?.source === 'netease'
 }
 
 export function sourceLabel(song) {
   if (song?.source === 'netease') return '网易云音乐'
-  if (song?.source === 'tencent') return 'QQ 音乐'
   return 'Apple Music'
 }
 
 export function audioUrl(song) {
-  if (song?.source === 'tencent') return ''
   const url = isDomesticSong(song) ? song.streamUrl : song?.previewUrl
   return typeof url === 'string' ? url.trim() : ''
 }

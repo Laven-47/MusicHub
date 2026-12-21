@@ -92,36 +92,6 @@ async function metingTracks(endpoint, type, id) {
   )
 }
 
-// QQ search is only a directory of links to the original platform.
-function qqLink(row) {
-  const mid = text(row?.mid)
-  if (!/^[A-Za-z0-9]{1,24}$/.test(mid) || !text(row.song)) return null
-  const cover = parseUrl(row.cover)
-  const image =
-    cover?.hostname === 'y.qq.com' && /^\/music\/photo_new\/\w+\.jpg$/.test(cover.pathname)
-      ? 'https://y.gtimg.cn' + cover.pathname.replace(/R\d+x\d+/, 'R300x300')
-      : ''
-  return {
-    source: 'tencent',
-    trackId: 'tencent:' + mid,
-    trackName: text(row.song),
-    artistName: text(row.singer) || '未知歌手',
-    artworkUrl300: image,
-    trackViewUrl: 'https://y.qq.com/n/ryqq/songDetail/' + mid,
-  }
-}
-
-async function searchLinks(source, word) {
-  const { data } = await axios.get(searchApi + source, { params: { word, num: 30 }, timeout: 6500 })
-  if (data?.code !== 200) throw new Error('INVALID_RESPONSE')
-  return normalize(
-    data.data,
-    source === 'tencent'
-      ? qqLink
-      : (row) => neteaseSong(row?.id, row?.song, row?.singer, row?.cover),
-  )
-}
-
 async function lookup(type, id) {
   try {
     const songs = await metingTracks(meting, type, id)
@@ -131,7 +101,7 @@ async function lookup(type, id) {
   }
   // The second Meting gateway serves playlists and individual tracks but its
   // search is unreliable. Use a separate public catalog for search failures.
-  return type === 'search' ? searchLinks('netease', id) : metingTracks(mirror, type, id)
+  return type === 'search' ? backupSearch(id) : metingTracks(mirror, type, id)
 }
 
 export async function domesticCatalog(term = '', limit = 30) {
@@ -149,7 +119,16 @@ export async function domesticDetail(trackId) {
   return songs.find((song) => song.trackId === trackId) ?? null
 }
 
-export async function qqSearch(term) {
-  const q = term.trim()
-  return q ? cached('qq:' + q, () => searchLinks('tencent', q)) : []
+async function backupSearch(word) {
+  const { data } = await axios.get(searchApi + 'netease', {
+    params: { word, num: 30 },
+    timeout: 6500,
+  })
+  if (data?.code !== 200) throw new Error('INVALID_RESPONSE')
+  return normalize(data.data, (row) => neteaseSong(row?.id, row?.song, row?.singer, row?.cover))
+}
+
+export function lyricUrls(trackId) {
+  const id = /^netease:([1-9]\d{0,19})$/.exec(trackId)?.[1]
+  return id ? [mirror, meting].map((endpoint) => media(endpoint, 'lrc', id)) : []
 }

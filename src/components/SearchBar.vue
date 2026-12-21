@@ -39,7 +39,6 @@ watch(
 function submit() {
   const q = term.value.trim()
   const query = q ? { q } : {}
-  if (q && catalog.domestic && route.query.source === 'tencent') query.source = 'tencent'
   router.push({ path: '/search', query })
   if (q) input.value.blur()
   else input.value.focus()

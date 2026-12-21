@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  alternateSourceSearch,
   audioUrl,
   formatDuration,
   formatSeconds,
@@ -132,18 +131,5 @@ describe('song sources', () => {
     expect(formatStreamDuration(Infinity)).toBe('--:--')
     expect(formatStreamDuration(30.08)).toBe('0:30 · 短片段')
     expect(formatStreamDuration(270.74)).toBe('4:31')
-  })
-
-  it('keeps QQ Music results external even when a stream or preview URL is present', () => {
-    const song = { source: 'tencent', streamUrl: 'song.mp3', previewUrl: 'preview.m4a' }
-    expect(sourceLabel(song)).toBe('QQ 音乐')
-    expect(audioUrl(song)).toBe('')
-  })
-
-  it('searches QQ Music by title when playback fails', () => {
-    expect(alternateSourceSearch({ source: 'netease', trackName: '晴天 (Live)' })).toEqual({
-      path: '/search',
-      query: { q: '晴天 (Live)', source: 'tencent' },
-    })
   })
 })

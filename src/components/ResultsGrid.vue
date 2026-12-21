@@ -11,21 +11,21 @@
       <span class="byline truncate">{{ artist.primaryGenreName || '歌手' }}</span>
     </RouterLink>
   </div>
-  <div v-else-if="type === 'albums' || type === 'external'" class="grid">
+  <div v-else-if="type === 'albums'" class="grid">
     <a
       v-for="item in items"
-      :key="item.trackId || item.collectionId"
+      :key="item.collectionId"
       class="album"
-      :href="item.trackViewUrl || item.collectionViewUrl"
+      :href="item.collectionViewUrl"
       target="_blank"
       rel="noopener noreferrer"
     >
       <CoverArt :item="item" />
       <div class="caption">
-        <strong class="title truncate" :title="item.trackName || item.collectionName">{{
-          item.trackName || item.collectionName
+        <strong class="title truncate" :title="item.collectionName">{{
+          item.collectionName
         }}</strong
-        ><ArrowUpRight v-if="item.trackViewUrl || item.collectionViewUrl" :size="16" />
+        ><ArrowUpRight v-if="item.collectionViewUrl" :size="16" />
       </div>
       <span class="byline truncate">{{ item.artistName }}</span>
     </a>

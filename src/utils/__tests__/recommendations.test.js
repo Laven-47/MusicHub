@@ -42,9 +42,9 @@ describe('getDomesticTerms', () => {
     expect(getDomesticTerms()).toEqual(['陈奕迅', '孙燕姿', '许嵩'])
   })
 
-  it('prioritizes the newest favorite and search, ignoring duplicate artists across sources', () => {
+  it('prioritizes the newest favorite and search, ignoring duplicate artists', () => {
     const favorites = [
-      { artistName: ' 林俊杰 ', source: 'tencent' },
+      { artistName: ' 林俊杰 ', source: 'netease' },
       { artistName: '林俊杰', source: 'netease' },
       { artistName: '周深' },
     ]

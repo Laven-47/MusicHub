@@ -41,14 +41,8 @@
           <div class="actions">
             <PlayButton text :song="song" />
             <HeartButton :song="song" />
-            <RouterLink
-              v-if="isDomesticSong(song)"
-              class="text-btn"
-              :to="alternateSourceSearch(song)"
-              >去 QQ 音乐搜<ChevronRight
-            /></RouterLink>
             <a
-              v-else-if="song.trackViewUrl"
+              v-if="!isDomesticSong(song) && song.trackViewUrl"
               class="text-btn"
               :href="song.trackViewUrl"
               target="_blank"
@@ -70,12 +64,7 @@ import { getSongDetail } from '../../api/music'
 import { useMusicStore } from '../../store/musicStore'
 import { useResource } from '../../utils/useResource'
 import SourceLink from '../../components/SourceLink.vue'
-import {
-  alternateSourceSearch,
-  formatDuration,
-  formatStreamDuration,
-  isDomesticSong,
-} from '../../utils/format'
+import { formatDuration, formatStreamDuration, isDomesticSong } from '../../utils/format'
 import CoverArt from '../../components/CoverArt.vue'
 import HeartButton from '../../components/HeartButton.vue'
 import PlayButton from '../../components/PlayButton.vue'

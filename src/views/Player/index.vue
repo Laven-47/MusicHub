@@ -5,6 +5,7 @@
       <div class="listening">
         <MusicPlayer />
         <section>
+          <LyricsPanel />
           <div class="section-head">
             <h2>
               播放列表 <small>{{ music.queue.length }} 首</small>
@@ -18,6 +19,7 @@
 </template>
 <script setup>
 import MusicPlayer from '../../components/MusicPlayer.vue'
+import LyricsPanel from '../../components/LyricsPanel.vue'
 import ResultState from '../../components/ResultState.vue'
 import SongQueue from '../../components/SongQueue.vue'
 import { useMusicStore } from '../../store/musicStore'

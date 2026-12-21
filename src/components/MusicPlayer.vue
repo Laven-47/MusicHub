@@ -92,9 +92,6 @@
     </div>
     <div v-if="music.playbackError" role="alert" class="audio-error">
       {{ music.playbackError }} <button @click="music.togglePlayback()">重试</button>
-      <template v-if="isDomesticSong(song)">
-        · <RouterLink :to="alternateSourceSearch(song)">去 QQ 音乐搜</RouterLink>
-      </template>
     </div>
     <dialog
       v-if="compact"
@@ -118,7 +115,6 @@ import { computed, ref } from 'vue'
 import { SkipBack, SkipForward, ListMusic, Volume2, VolumeX, X, ChevronRight } from '@lucide/vue'
 import { useMusicStore } from '../store/musicStore'
 import {
-  alternateSourceSearch,
   formatSeconds,
   formatStreamDuration,
   isDomesticSong,
