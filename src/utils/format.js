@@ -26,3 +26,34 @@ export function uniqueByTrackId(items = []) {
     return true
   })
 }
+
+export function songLink(song) {
+  return { path: '/song/' + song.trackId, query: song.storefront === 'TW' ? { region: 'TW' } : {} }
+}
+
+export function isDomesticSong(song) {
+  return song?.source === 'netease'
+}
+
+export function sourceLabel(song) {
+  if (song?.source === 'netease') return '网易云音乐'
+  return 'Apple Music'
+}
+
+export function audioUrl(song) {
+  const url = isDomesticSong(song) ? song.streamUrl : song?.previewUrl
+  return typeof url === 'string' ? url.trim() : ''
+}
+
+export function playbackDuration(song, duration) {
+  if (Number.isFinite(duration) && duration > 0) return duration
+  if (!isDomesticSong(song)) return 30
+  const seconds = song.trackTimeMillis / 1000
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0
+}
+
+export function formatStreamDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '--:--'
+  const time = formatDuration(seconds * 1000)
+  return seconds <= 31 ? time + ' · 短片段' : time
+}

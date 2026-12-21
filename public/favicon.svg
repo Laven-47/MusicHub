@@ -1,10 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MusicHub">
-  <defs>
-    <linearGradient id="g" x1="10" y1="8" x2="56" y2="58" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#f15d4f"/>
-      <stop offset="1" stop-color="#2f6fed"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="16" fill="url(#g)"/>
-  <path fill="#fff" d="M41 14v27.5a8.5 8.5 0 1 1-4-7.2V22.2l-15 3.1v21.2a8.5 8.5 0 1 1-4-7.2V21.9L41 14Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <defs><linearGradient id="g" x2="0.8" y2="1">
+    <stop stop-color="#ff775a"/><stop offset="1" stop-color="#f33766"/>
+  </linearGradient></defs>
+  <rect width="40" height="40" rx="13" fill="url(#g)"/>
+  <path d="M9 18v5m5.5-10v15M20 8v24m5.5-19v13m5.5-10v5" fill="none" stroke="white" stroke-width="3.3" stroke-linecap="round"/>
 </svg>

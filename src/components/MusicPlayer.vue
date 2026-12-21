@@ -1,202 +1,162 @@
 <template>
-  <section :class="['music-player', { 'music-player--compact': compact }]">
-    <div v-if="song" class="music-player__info">
-      <img :src="song.artworkUrl100" :alt="song.trackName" />
-      <div>
-        <strong>{{ song.trackName }}</strong>
-        <span>{{ song.artistName }}</span>
+  <section
+    v-if="song"
+    class="music-player"
+    :class="{ compact }"
+    :aria-label="isDomesticSong(song) ? '音乐播放器' : '试听播放器'"
+  >
+    <div class="player-inner" :class="{ container: compact }">
+      <div class="player-info">
+        <div class="track-summary">
+          <RouterLink :to="target" class="cover-target" tabindex="-1">
+            <CoverArt :item="song" :large="!compact" />
+          </RouterLink>
+          <div>
+            <RouterLink :to="target">
+              <strong class="truncate">{{ song.trackName }}</strong>
+            </RouterLink>
+            <div class="byline">
+              <span class="truncate">{{ song.artistName }}</span>
+              <SourceLink v-if="isDomesticSong(song)" :song="song" />
+            </div>
+          </div>
+        </div>
+        <HeartButton :song="song" />
+      </div>
+      <div class="transport">
+        <div class="controls">
+          <button
+            class="icon prev"
+            aria-label="上一首"
+            :disabled="music.queue.length < 2"
+            @click="music.playNext(-1)"
+          >
+            <SkipBack fill="currentColor" />
+          </button>
+          <PlayButton :song="song" />
+          <button
+            class="icon next"
+            aria-label="下一首"
+            :disabled="music.queue.length < 2"
+            @click="music.playNext()"
+          >
+            <SkipForward fill="currentColor" />
+          </button>
+        </div>
+        <div class="timeline">
+          <span>{{ formatSeconds(music.progress) }}</span>
+          <input
+            :aria-label="isDomesticSong(song) ? '播放进度' : '试听进度'"
+            type="range"
+            :disabled="!music.duration"
+            min="0"
+            step="0.1"
+            :max="duration || 1"
+            :value="music.progress"
+            :style="{ '--fill': (duration ? (100 * music.progress) / duration : 0) + '%' }"
+            @input="music.seek($event.target.valueAsNumber)"
+          />
+          <span>{{
+            isDomesticSong(song) ? formatStreamDuration(duration) : formatSeconds(duration)
+          }}</span>
+        </div>
+      </div>
+      <div class="player-options">
+        <button class="icon volume" :aria-label="music.volume ? '静音' : '取消静音'" @click="mute">
+          <Volume2 v-if="music.volume" /><VolumeX v-else />
+        </button>
+        <input
+          class="volume"
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          :value="music.volume"
+          aria-label="音量"
+          :style="{ '--fill': music.volume * 100 + '%' }"
+          @input="music.setVolume($event.target.valueAsNumber)"
+        />
+        <button
+          v-if="compact"
+          class="icon list-btn"
+          title="播放列表"
+          aria-label="播放列表"
+          @click="queue.showModal()"
+        >
+          <ListMusic />
+        </button>
+        <RouterLink v-else class="text-btn" :to="songLink(song)"
+          >歌曲详情<ChevronRight
+        /></RouterLink>
       </div>
     </div>
-    <div v-else class="music-player__info">
-      <div class="music-player__placeholder">♪</div>
+    <div v-if="music.playbackError" role="alert" class="audio-error">
+      {{ music.playbackError }} <button @click="music.togglePlayback()">重试</button>
+    </div>
+    <dialog
+      v-if="compact"
+      ref="queue"
+      class="queue-dialog"
+      aria-label="播放列表"
+      @click.self="queue.close()"
+    >
       <div>
-        <strong>还没有选择歌曲</strong>
-        <span>在歌曲卡片点击播放即可试听</span>
+        <div class="section-head">
+          <h2>播放列表</h2>
+          <button class="icon" aria-label="关闭" @click="queue.close()"><X /></button>
+        </div>
+        <SongQueue />
       </div>
-    </div>
-
-    <div class="music-player__controls">
-      <el-button circle :disabled="!song?.previewUrl" @click="toggle">
-        <el-icon><VideoPause v-if="playing" /><VideoPlay v-else /></el-icon>
-      </el-button>
-
-      <el-slider
-        v-model="progress"
-        :disabled="!song?.previewUrl"
-        :show-tooltip="false"
-        :min="0"
-        :max="duration || 30"
-        @change="seek"
-      />
-      <span class="music-player__time">{{ currentLabel }} / {{ durationLabel }}</span>
-    </div>
-
-    <audio
-      ref="audioRef"
-      :src="song?.previewUrl"
-      @timeupdate="syncProgress"
-      @loadedmetadata="syncDuration"
-      @ended="playing = false"
-    />
+    </dialog>
   </section>
 </template>
-
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
-import { VideoPause, VideoPlay } from '@element-plus/icons-vue'
+import { computed, ref } from 'vue'
+import { SkipBack, SkipForward, ListMusic, Volume2, VolumeX, X, ChevronRight } from '@lucide/vue'
 import { useMusicStore } from '../store/musicStore'
-import { formatSeconds } from '../utils/format'
-
-defineProps({
-  compact: {
-    type: Boolean,
-    default: false,
-  },
-})
-
-const musicStore = useMusicStore()
-const audioRef = ref(null)
-const playing = ref(false)
-const progress = ref(0)
-const duration = ref(0)
-
-const song = computed(() => musicStore.currentSong)
-const currentLabel = computed(() => formatSeconds(progress.value))
-const durationLabel = computed(() => formatSeconds(duration.value || 30))
-
-watch(
-  () => song.value?.trackId,
-  async () => {
-    playing.value = false
-    progress.value = 0
-    duration.value = 0
-    await nextTick()
-    if (audioRef.value) audioRef.value.load()
-  },
-)
-
-async function toggle() {
-  if (!song.value?.previewUrl) {
-    ElMessage.warning('这首歌暂无试听片段')
-    return
-  }
-
-  if (playing.value) {
-    audioRef.value.pause()
-    playing.value = false
-    return
-  }
-
-  try {
-    await audioRef.value.play()
-    playing.value = true
-  } catch (error) {
-    console.error('播放失败', error)
-    ElMessage.warning('播放失败，请稍后重试')
-  }
-}
-
-function seek(value) {
-  if (!audioRef.value) return
-  audioRef.value.currentTime = value
-}
-
-function syncProgress(event) {
-  progress.value = event.target.currentTime
-}
-
-function syncDuration(event) {
-  duration.value = event.target.duration || 30
+import {
+  formatSeconds,
+  formatStreamDuration,
+  isDomesticSong,
+  playbackDuration,
+  songLink,
+} from '../utils/format'
+import CoverArt from './CoverArt.vue'
+import PlayButton from './PlayButton.vue'
+import HeartButton from './HeartButton.vue'
+import SongQueue from './SongQueue.vue'
+import SourceLink from './SourceLink.vue'
+const props = defineProps({ compact: Boolean })
+const music = useMusicStore()
+const song = computed(() => music.currentSong)
+const target = computed(() => (props.compact ? '/player' : songLink(song.value)))
+const duration = computed(() => playbackDuration(song.value, music.duration))
+const queue = ref(null)
+let previous = 0.8
+function mute() {
+  if (music.volume) {
+    previous = music.volume
+    music.setVolume(0)
+  } else music.setVolume(previous)
 }
 </script>
 
 <style scoped>
-.music-player {
-  display: grid;
-  grid-template-columns: minmax(220px, 0.8fr) minmax(240px, 1.2fr);
-  gap: 18px;
-  align-items: center;
-  padding: 18px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.music-player--compact {
-  position: fixed;
-  right: 24px;
-  bottom: 20px;
-  left: 24px;
-  z-index: 30;
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 12px 14px;
-  border-radius: 16px;
-}
-
-.music-player__info {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  gap: 12px;
-  align-items: center;
-  min-width: 0;
-}
-
-.music-player__info img,
-.music-player__placeholder {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
-  object-fit: cover;
-}
-
-.music-player__placeholder {
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-size: 24px;
-  background: linear-gradient(135deg, var(--blue), var(--accent));
-}
-
-.music-player__info strong,
-.music-player__info span {
+.cover-target {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex-shrink: 0;
 }
-
-.music-player__info strong {
-  font-size: 15px;
-}
-
-.music-player__info span {
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.music-player__controls {
-  display: grid;
-  grid-template-columns: auto minmax(120px, 1fr) 78px;
-  gap: 12px;
+.byline {
+  display: flex;
   align-items: center;
+  gap: 8px;
 }
-
-.music-player__time {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  text-align: right;
+.source-link {
+  flex-shrink: 0;
 }
-
-@media (max-width: 720px) {
-  .music-player,
-  .music-player--compact {
-    grid-template-columns: 1fr;
-    right: 12px;
-    left: 12px;
+@media (max-width: 500px) {
+  .compact .byline {
+    display: block;
   }
 }
 </style>
